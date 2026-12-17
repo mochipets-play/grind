@@ -246,7 +246,7 @@ worldBossPetOptions.addEventListener("change", (event) => {
   selectedWorldBossPetIds = new Set(
     [...selectedWorldBossPetIds].filter((id) => availablePetIds.has(id)),
   );
-  renderWorldBossPetSelection();
+  renderWorldBoss();
 });
 hatchEggButton.addEventListener("click", () => void hatchIncubatedEgg());
 adminWorldBossForm.addEventListener("submit", (event) => event.preventDefault());
