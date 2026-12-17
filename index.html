@@ -7,8 +7,8 @@
     <meta name="description" content="Sign in to Mochipets and start your cozy pet adventure." />
     <link rel="icon" type="image/svg+xml" href="/grind/favicon.svg" />
     <title>Mochipets — Your cozy pet world</title>
-    <script type="module" crossorigin src="/grind/assets/index-D4odla9H.js"></script>
-    <link rel="stylesheet" crossorigin href="/grind/assets/index-Cw41Vvc-.css">
+    <script type="module" crossorigin src="/grind/assets/index-BPV-mfuC.js"></script>
+    <link rel="stylesheet" crossorigin href="/grind/assets/index-CtABi6du.css">
   </head>
   <body>
     <p id="world-boss-announcement" class="world-boss-announcement" role="status" aria-live="polite" hidden>World Boss Mochi Devil appears! Fellow Mochipets, let's join the raid!</p>
@@ -658,6 +658,26 @@
             <button id="support-chat-send" class="primary-button" type="submit">Send</button>
           </form>
         </section>
+      </section>
+
+      <section id="guide-widget" class="guide-widget" aria-label="Mochipets guide">
+        <section id="guide-panel" class="guide-panel" aria-labelledby="guide-title" hidden>
+          <div class="guide-panel-heading">
+            <p id="guide-progress" class="guide-progress"></p>
+            <button id="guide-close" class="guide-close" type="button" aria-label="Close guide">×</button>
+          </div>
+          <h2 id="guide-title">Explore Mochipets</h2>
+          <h3 id="guide-step-title"></h3>
+          <p id="guide-step-description"></p>
+          <div class="guide-controls">
+            <button id="guide-previous" class="guide-secondary-button" type="button">Back</button>
+            <button id="guide-next" class="guide-next-button" type="button">Next</button>
+          </div>
+        </section>
+        <button id="guide-launcher" class="guide-launcher" type="button" aria-expanded="false" aria-controls="guide-panel">
+          <img src="/grind/assets/mochi-guide.jpeg" alt="" />
+          <span>Take a tour</span>
+        </button>
       </section>
 
       <footer class="page-footer">
