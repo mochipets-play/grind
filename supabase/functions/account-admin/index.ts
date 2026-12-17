@@ -816,25 +816,24 @@ Deno.serve(async (request) => {
             nicknameByProfileId.set(profile.id, profile.nickname);
           }
         }
-        const allParticipants = participants.map((participant) => ({
-          nickname: nicknameByProfileId.get(participant.profile_id) ?? "Mochipets member",
-          petName: participant.pet_name,
-          damage: participant.total_damage,
-        }));
         const fightingByPetId = new Map(
           participants.map((participant) => [participant.owned_pet_id, participant.is_fighting]),
         );
-        const leaderboard = (
-          Array.isArray(bossState.leaderboard) ? bossState.leaderboard : []
-        ).map((entry) => {
-          const leader = entry as Record<string, unknown>;
-          const profileId = typeof leader.profileId === "string" ? leader.profileId : "";
-          return {
+        const damageByMember = new Map<string, number>();
+        for (const participant of participants) {
+          damageByMember.set(
+            participant.profile_id,
+            (damageByMember.get(participant.profile_id) ?? 0) + participant.total_damage,
+          );
+        }
+        const leaderboard = [...damageByMember.entries()]
+          .sort(([firstProfileId, firstDamage], [secondProfileId, secondDamage]) =>
+            secondDamage - firstDamage || firstProfileId.localeCompare(secondProfileId)
+          )
+          .map(([profileId, damage]) => ({
             nickname: nicknameByProfileId.get(profileId) ?? "Mochipets member",
-            petCount: Number(leader.petCount) || 0,
-            damage: Number(leader.damage) || 0,
-          };
-        });
+            damage,
+          }));
         return respond(
           200,
           {
@@ -846,7 +845,6 @@ Deno.serve(async (request) => {
                   fighting: fightingByPetId.get(String(pet.ownedPetId)) ?? false,
                 }))
               : [],
-            participants: allParticipants,
             leaderboard,
           },
           origin,
