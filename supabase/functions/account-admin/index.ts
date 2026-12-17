@@ -7,6 +7,7 @@ const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const allowedOrigins = new Set([
   "https://mochiph-pets.github.io",
   "https://mochi-phpets.github.io",
+  "https://ph-mochipets.github.io",
 ]);
 const shopItemNames: Record<string, string> = {
   referred_common_gift_box: "Referred Gift Box",
