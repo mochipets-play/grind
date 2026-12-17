@@ -7,8 +7,8 @@
     <meta name="description" content="Sign in to Mochipets and start your cozy pet adventure." />
     <link rel="icon" type="image/svg+xml" href="/grind/favicon.svg" />
     <title>Mochipets — Your cozy pet world</title>
-    <script type="module" crossorigin src="/grind/assets/index-Ca4t-VgN.js"></script>
-    <link rel="stylesheet" crossorigin href="/grind/assets/index-k7iZKs8l.css">
+    <script type="module" crossorigin src="/grind/assets/index-D4odla9H.js"></script>
+    <link rel="stylesheet" crossorigin href="/grind/assets/index-Cw41Vvc-.css">
   </head>
   <body>
     <p id="world-boss-announcement" class="world-boss-announcement" role="status" aria-live="polite" hidden>World Boss Mochi Devil appears! Fellow Mochipets, let's join the raid!</p>
@@ -519,7 +519,11 @@
                       <ul id="admin-support-conversations" class="support-conversations"></ul>
                     </section>
                     <section class="support-admin-thread" aria-labelledby="admin-support-thread-title">
-                      <h4 id="admin-support-thread-title">Select a conversation</h4>
+                      <div class="support-admin-thread-heading">
+                        <h4 id="admin-support-thread-title">Select a conversation</h4>
+                        <span id="admin-support-thread-status" class="support-conversation-status" hidden></span>
+                        <button id="admin-support-resolve" class="member-action member-action--points" type="button" hidden>Mark as resolved</button>
+                      </div>
                       <ol id="admin-support-messages" class="support-messages" aria-live="polite"></ol>
                       <form id="admin-support-reply-form" class="support-compose" hidden>
                         <label class="sr-only" for="admin-support-reply">Reply to member</label>
