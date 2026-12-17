@@ -206,7 +206,10 @@ for (const button of inventoryCategoryButtons) {
   });
 }
 for (const tab of adminSectionTabs) {
-  tab.addEventListener("click", () => setAdminSection(tab.dataset.adminSection));
+  tab.addEventListener("click", () => {
+    setAdminSection(tab.dataset.adminSection);
+    if (!guidePanel.hidden) showGuideStep();
+  });
   tab.addEventListener("keydown", (event) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     event.preventDefault();
@@ -218,6 +221,7 @@ for (const tab of adminSectionTabs) {
         : (currentIndex + (event.key === "ArrowRight" ? 1 : -1) + adminSectionTabs.length) % adminSectionTabs.length;
     const nextTab = adminSectionTabs[nextIndex];
     setAdminSection(nextTab.dataset.adminSection);
+    if (!guidePanel.hidden) showGuideStep();
     nextTab.focus();
   });
 }
@@ -460,6 +464,7 @@ function openAccountTab(tabName, focus = false) {
       loadWithdrawalData(),
     ]);
   }
+  if (!guidePanel.hidden) showGuideStep();
 }
 
 function setAdminSection(sectionName) {
@@ -1685,54 +1690,54 @@ function getGuideSteps() {
     const steps = [
       {
         title: "Your home and balances",
-        description: "Home shows your MochiPoints, Referral Coins, and recent points activity. The invite link has its own guide step.",
+        description: "Check your MochiPoints and Referral Coin balances here. Scroll down to review points gained or spent and the reason recorded for each change.",
         target: "#account-points",
         accountTab: "home",
       },
       {
         title: "Invite friends",
-        description: "Copy your referral link and share it with friends. When a referred friend is approved, you both receive rewards, and you earn a share of their future MochiPoints.",
+        description: "Select Copy link and share it with a friend. When their account is approved, you both receive rewards, and you earn a share of their future MochiPoints.",
         target: "#referral-title",
         accountTab: "home",
       },
       {
         title: "Shop",
-        description: "Browse pets and shop items here. Pet and item listings show their prices; withdrawal slips can also be bought with Referral Coins.",
+        description: "Browse the pet and item listings, compare their descriptions and prices, then select a listing to purchase it. Pets you buy can be activated from My Pets. Withdrawal Slips are available here for Referral Coins.",
         target: "#pet-shop-title",
         accountTab: "shop",
       },
       {
         title: "My Pets",
-        description: "Activate up to six pets to earn MochiPoints over time. View pet levels and stats, merge matching idle pets, or sell pets back to the Shop.",
+        description: "Choose Activate on up to six pets to earn MochiPoints over time. Open a pet card to check its level and stats, merge two matching idle pets, or sell a pet back to the Shop.",
         target: "#owned-pets-title",
         accountTab: "pets",
       },
       {
         title: "Inventory",
-        description: "Your bag holds pets' items, eggs, care supplies, and decor. Select an item to see its details and available actions.",
+        description: "Use the category buttons to find boxes, materials, care items, eggs, incubators, and more. Select an item to read its details, then use it or delete it when those actions are available.",
         target: "#inventory-title",
         accountTab: "inventory",
       },
       {
         title: "Withdraw",
-        description: "Submit a GCash withdrawal request when you have enough MochiPoints and Withdrawal Slips. An admin reviews each request.",
+        description: "Choose a GCash amount to open a request. Each ₱1 requires 1 MochiPoint, and requests also require Withdrawal Slips. Points and slips are deducted only after an admin approves the request.",
         target: "#withdrawal-title",
         accountTab: "withdrawal",
       },
       {
         title: "Activities",
-        description: "Send idle pets on expeditions, use the incubator, craft items, and decorate your Mochipets home from this tab.",
+        description: "Choose an idle pet to start a four-hour expedition for crafting materials. Use the Crafting Bench to make items, incubate eggs, and equip decor in your Mochipets home.",
         target: "#expedition-title",
         accountTab: "activities",
       },
       {
         title: "World Boss",
-        description: "Tap the World Boss face near the top of the page to send an active pet into the shared weekly raid and earn rewards.",
+        description: "Select the World Boss face near the top of the page. In the raid window, choose an unused active pet and join the shared weekly fight; your pet deals damage over time and may earn rewards.",
         target: "#world-boss-launcher",
       },
       {
         title: "Contact Support",
-        description: "Use the Support bubble to message the team. Your conversation and replies appear there.",
+        description: "Open the Support bubble, type your question, and select Send. The conversation refreshes to show replies from the Mochipets team.",
         target: "#support-chat-launcher",
       },
     ];
@@ -1742,62 +1747,62 @@ function getGuideSteps() {
         {
           title: "Admin tools",
           description: "Administrators have extra tools for reviewing accounts, managing the shop, and helping members.",
-          target: "#admin-tab",
+          target: "#admin-title",
           accountTab: "admin",
         },
         {
           title: "Approvals",
-          description: "Review new accounts and approve eligible members here.",
-          target: "#admin-approvals-tab",
+          description: "Check the pending account details and payment proof. Select Approve only after verifying the account meets your requirements.",
+          target: "#pending-members-list",
           accountTab: "admin",
           adminSection: "approvals",
         },
         {
           title: "Members",
-          description: "Manage member accounts and grant supported items from the Members section.",
-          target: "#admin-members-tab",
+          description: "Find an approved member to review their account, update access, or grant supported inventory items. Confirm account details before making changes.",
+          target: "#approved-members-list",
           accountTab: "admin",
           adminSection: "members",
         },
         {
           title: "Banned accounts",
           description: "Review banned accounts and restore access when appropriate.",
-          target: "#admin-banned-tab",
+          target: "#banned-members-list",
           accountTab: "admin",
           adminSection: "banned",
         },
         {
           title: "Shop and items",
-          description: "Manage pet and item listings, prices, stock, and visibility.",
-          target: "#admin-shop-tab",
+          description: "Create or edit pet and item listings, set prices and stock, and choose whether each listing is visible in the member Shop.",
+          target: "#pet-inventory-title",
           accountTab: "admin",
           adminSection: "shop",
         },
         {
           title: "Points",
-          description: "Review member points activity and use the available admin point tools.",
-          target: "#admin-points-tab",
+          description: "Review recent member MochiPoints activity. Use the member selector to narrow the history, or use the available admin controls to manage points.",
+          target: "#admin-points-history-title",
           accountTab: "admin",
           adminSection: "points",
         },
         {
           title: "Support conversations",
           description: "Read and reply to member conversations. Mark a conversation resolved when the issue is handled.",
-          target: "#admin-support-tab",
+          target: "#admin-support-conversations-title",
           accountTab: "admin",
           adminSection: "support",
         },
         {
           title: "Withdrawals",
-          description: "Review member GCash requests, approve or decline them, and mark approved requests paid.",
-          target: "#admin-withdrawals-tab",
+          description: "Review the member's GCash details and request amounts. Approve or decline a request, then mark it paid after sending the payment.",
+          target: "#admin-withdrawals-panel",
           accountTab: "admin",
           adminSection: "withdrawals",
         },
         {
           title: "World Boss controls",
           description: "Review the current raid and manage its health, attacks, and skill settings.",
-          target: "#admin-world-boss-tab",
+          target: "#admin-world-boss-title",
           accountTab: "admin",
           adminSection: "world-boss",
         },
@@ -1862,18 +1867,41 @@ function showGuideStep() {
     return;
   }
 
-  if (step.accountTab) openAccountTab(step.accountTab);
-  if (step.adminSection) setAdminSection(step.adminSection);
-
   guideProgress.textContent = `Step ${guideStepIndex + 1} of ${guideSteps.length}`;
   guideStepTitle.textContent = step.title;
   guideStepDescription.textContent = step.description;
   guidePrevious.disabled = guideStepIndex === 0;
   guideNext.textContent = guideStepIndex === guideSteps.length - 1 ? "Finish" : "Next";
 
-  const target = document.querySelector(step.target);
+  let targetSelector = step.target;
+  let navigationTab = null;
+  const activeAccountTab = accountTabs.find(
+    (tab) => tab.getAttribute("aria-selected") === "true" && !tab.hidden,
+  );
+  if (step.accountTab && activeAccountTab?.dataset.accountTab !== step.accountTab) {
+    navigationTab = accountTabs.find((tab) => tab.dataset.accountTab === step.accountTab);
+  } else if (step.adminSection) {
+    const activeAdminTab = adminSectionTabs.find(
+      (tab) => tab.getAttribute("aria-selected") === "true",
+    );
+    if (activeAdminTab?.dataset.adminSection !== step.adminSection) {
+      navigationTab = adminSectionTabs.find(
+        (tab) => tab.dataset.adminSection === step.adminSection,
+      );
+    }
+  }
+  if (navigationTab) {
+    targetSelector = `#${navigationTab.id}`;
+    const tabName = navigationTab.dataset.accountTab
+      ? navigationTab.textContent.trim()
+      : navigationTab.firstChild?.textContent.trim() || navigationTab.textContent.trim();
+    guideStepDescription.textContent += ` Select the highlighted ${tabName} tab to open it. Mochi will wait here while you explore.`;
+  }
+  guideNext.disabled = Boolean(navigationTab);
+
+  const target = document.querySelector(targetSelector);
   if (!target || target.closest("[hidden]")) {
-    console.error("Guide target is unavailable", step.target);
+    console.error("Guide target is unavailable", targetSelector);
     guideStepDescription.textContent += " This section is not available on this screen.";
     return;
   }
