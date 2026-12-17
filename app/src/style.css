@@ -1466,6 +1466,50 @@ body.has-world-boss-victory .page {
   margin: 0;
 }
 
+.world-boss-pet-options {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.world-boss-pet-options legend {
+  padding: 0 5px;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.world-boss-pet-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 8px;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+.world-boss-pet-option input {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  accent-color: var(--rose);
+}
+
+.world-boss-pet-option span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.world-boss-pet-options-empty {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
 .world-boss-participants strong {
   color: var(--ink);
 }

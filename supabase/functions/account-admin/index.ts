@@ -431,6 +431,7 @@ Deno.serve(async (request) => {
       action === "open_welcome_gift" ||
       action === "world_boss_state" ||
       action === "join_world_boss" ||
+      action === "join_world_boss_pets" ||
       action === "use_world_boss_revive_pill" ||
       action === "delete_inventory_item" ||
       action === "craft_item" ||
@@ -711,21 +712,40 @@ Deno.serve(async (request) => {
       if (
         action === "world_boss_state" ||
         action === "join_world_boss" ||
+        action === "join_world_boss_pets" ||
         action === "use_world_boss_revive_pill"
       ) {
         const ownedPetId = input.ownedPetId;
-        if (action !== "world_boss_state" && !isUuid(ownedPetId)) {
+        const ownedPetIds = input.ownedPetIds;
+        if (
+          action === "join_world_boss_pets" &&
+          (!Array.isArray(ownedPetIds) ||
+            ownedPetIds.length < 1 ||
+            ownedPetIds.length > 6 ||
+            !ownedPetIds.every(isUuid))
+        ) {
+          return respond(400, { error: "Choose between 1 and 6 valid active pets." }, origin);
+        }
+        if (
+          action !== "world_boss_state" &&
+          action !== "join_world_boss_pets" &&
+          !isUuid(ownedPetId)
+        ) {
           return respond(400, { error: "Choose a valid pet for the World Boss." }, origin);
         }
         const { data, error } = await adminClient.rpc(
           action === "world_boss_state"
             ? "world_boss_state"
-            : action === "join_world_boss"
-              ? "join_world_boss"
-              : "use_world_boss_revive_pill",
+            : action === "join_world_boss_pets"
+              ? "join_world_boss_pets"
+              : action === "join_world_boss"
+                ? "join_world_boss"
+                : "use_world_boss_revive_pill",
           action === "world_boss_state"
             ? { p_user_id: user.userId }
-            : { p_user_id: user.userId, p_owned_pet_id: ownedPetId },
+            : action === "join_world_boss_pets"
+              ? { p_user_id: user.userId, p_owned_pet_ids: ownedPetIds }
+              : { p_user_id: user.userId, p_owned_pet_id: ownedPetId },
         );
         if (error) {
           const message = petActionError(error, [
@@ -734,6 +754,9 @@ Deno.serve(async (request) => {
             "You already joined this week's World Boss",
             "Your current World Boss pet must faint before another can join",
             "This pet already joined this week; use a Revive Pill if it fainted",
+            "Choose between 1 and 6 active pets for the World Boss",
+            "Choose each active pet only once",
+            "Choose active pets that have not joined this week's raid",
             "The World Boss has already been defeated",
             "The World Boss raid has ended",
             "This pet has not joined the current World Boss raid",

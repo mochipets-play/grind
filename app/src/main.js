@@ -163,7 +163,7 @@ const incubatorChoice = document.querySelector("#incubator-choice");
 const expeditionPetSelect = document.querySelector("#expedition-pet-select");
 const expeditionAction = document.querySelector("#expedition-action");
 const expeditionStatus = document.querySelector("#expedition-status");
-const worldBossPetSelect = document.querySelector("#world-boss-pet-select");
+const worldBossPetOptions = document.querySelector("#world-boss-pet-options");
 const worldBossAction = document.querySelector("#world-boss-action");
 const worldBossStatus = document.querySelector("#world-boss-status");
 const worldBossAnnouncement = document.querySelector("#world-boss-announcement");
@@ -230,7 +230,24 @@ inventoryUseButton.addEventListener("click", () => void useSelectedInventoryItem
 inventoryDeleteButton.addEventListener("click", () => void deleteInventoryItem());
 expeditionAction.addEventListener("click", () => void handleExpeditionAction());
 worldBossAction.addEventListener("click", () => void joinWorldBoss());
-worldBossPetSelect.addEventListener("change", renderWorldBoss);
+worldBossPetOptions.addEventListener("change", (event) => {
+  const checkbox = event.target.closest("input[type=checkbox][data-world-boss-pet-id]");
+  if (!checkbox) return;
+  const petId = checkbox.dataset.worldBossPetId;
+  if (checkbox.checked && selectedWorldBossPetIds.size >= 6) {
+    checkbox.checked = false;
+    return;
+  }
+  if (checkbox.checked) selectedWorldBossPetIds.add(petId);
+  else selectedWorldBossPetIds.delete(petId);
+  const availablePetIds = new Set(
+    (worldBossState?.availablePets ?? []).map((pet) => pet.ownedPetId),
+  );
+  selectedWorldBossPetIds = new Set(
+    [...selectedWorldBossPetIds].filter((id) => availablePetIds.has(id)),
+  );
+  renderWorldBossPetSelection();
+});
 hatchEggButton.addEventListener("click", () => void hatchIncubatedEgg());
 adminWorldBossForm.addEventListener("submit", (event) => event.preventDefault());
 adminWorldBossControlsForm.addEventListener("submit", (event) => {
@@ -296,6 +313,9 @@ let worldBossAnnouncementTimer = null;
 let worldBossAnnouncementWeek = null;
 let worldBossAnnouncementIsVictory = false;
 let worldBossAnnouncementDefeatWeek = null;
+let selectedWorldBossPetIds = new Set();
+let worldBossSelectionWeek = null;
+let worldBossSelectionInitialized = false;
 let guideSteps = [];
 let guideStepIndex = 0;
 let guideTarget = null;
@@ -509,6 +529,9 @@ function renderSignedOut() {
   activeIncubation = null;
   equippedDecor = [];
   worldBossState = null;
+  selectedWorldBossPetIds.clear();
+  worldBossSelectionWeek = null;
+  worldBossSelectionInitialized = false;
   petInfoOwnedPetId = null;
   worldBossLauncher.hidden = true;
   if (worldBossDialog.open) worldBossDialog.close();
@@ -1733,7 +1756,7 @@ function getGuideSteps() {
       },
       {
         title: "World Boss",
-        description: "Select the World Boss face near the top of the page. In the raid window, choose an unused active pet and join the shared weekly fight; your pet deals damage over time and may earn rewards.",
+        description: "Select the World Boss face near the top of the page. In the raid window, choose up to six unused active pets and send them together into the shared weekly fight; they deal damage over time and may earn rewards.",
         target: "#world-boss-launcher",
       },
       {
@@ -2382,43 +2405,26 @@ function renderGameFeatures() {
 }
 
 function renderWorldBoss() {
-  const previouslySelected = worldBossPetSelect.value;
-  worldBossPetSelect.replaceChildren();
-
   const state = worldBossState;
   updateOwnedPetFaintedStatus();
   const availablePets = Array.isArray(state?.availablePets) ? state.availablePets : [];
-  if (!availablePets.length) {
-    const option = document.createElement("option");
-    option.value = "";
-    option.textContent = state?.joined
-      ? "Your pet is fighting"
-      : "No unused active pets available";
-    worldBossPetSelect.append(option);
-  } else {
-    for (const pet of availablePets) {
-      const option = document.createElement("option");
-      option.value = pet.ownedPetId;
-      option.textContent = `${pet.petName} · ${pet.rarity}`;
-      worldBossPetSelect.append(option);
-    }
-    if (availablePets.some((pet) => pet.ownedPetId === previouslySelected)) {
-      worldBossPetSelect.value = previouslySelected;
-    }
+  if (state && worldBossSelectionWeek !== state.weekStartsAt) {
+    worldBossSelectionWeek = state.weekStartsAt;
+    selectedWorldBossPetIds.clear();
+    worldBossSelectionInitialized = false;
   }
+  const availablePetIds = new Set(availablePets.map((pet) => pet.ownedPetId));
+  selectedWorldBossPetIds = new Set(
+    [...selectedWorldBossPetIds].filter((petId) => availablePetIds.has(petId)),
+  );
+  if (state && !worldBossSelectionInitialized) {
+    selectedWorldBossPetIds = new Set([...availablePetIds].slice(0, 6));
+    worldBossSelectionInitialized = true;
+  }
+  renderWorldBossPetSelection();
 
   const maxHp = Number(state?.maxHp) || 0;
   const currentHp = Number(state?.currentHp) || 0;
-  const selectedPet = availablePets.find((pet) => pet.ownedPetId === worldBossPetSelect.value);
-  const selectedOwnedPet = ownedPetCache.find((pet) => pet.id === selectedPet?.ownedPetId);
-  const selectedCombatStats = selectedOwnedPet
-    ? getPetCombatStats(selectedOwnedPet)
-    : null;
-  worldBossPetStats.textContent = selectedPet && selectedCombatStats
-    ? `${selectedPet.petName} · ATK/hr ${selectedCombatStats.attack} / DEF ${selectedCombatStats.defense} / HP ${selectedCombatStats.maxHp}/${selectedCombatStats.maxHp}`
-    : state
-      ? "Select an available pet to review its combat stats."
-      : "Pet combat stats will appear when the World Boss loads.";
   const healthPercent = maxHp > 0 ? Math.min(100, Math.max(0, currentHp / maxHp * 100)) : 0;
   worldBossHealthBar.style.width = `${healthPercent}%`;
   worldBossHealthBar.parentElement?.setAttribute("aria-valuenow", String(Math.round(healthPercent)));
@@ -2522,21 +2528,24 @@ function renderWorldBoss() {
         ? `Boss defeated. You placed #${state.rank}; participants outside the top 3 receive 50 MochiPoints. ${hpText}`
         : `The World Boss was defeated. Join next week to compete for the top 3 rewards. ${hpText}`;
   } else if (state.joined) {
+    const fightingPetCount = (state.userPets ?? []).filter((pet) => pet.fighting).length;
     worldBossStatus.textContent =
-      `${hpText} · Your pet is fighting continuously and has dealt ${Number(state.userDamage).toLocaleString()} damage.`;
+      `${hpText} · ${fightingPetCount} of your pets are fighting and have dealt ${Number(state.userDamage).toLocaleString()} total damage.${availablePets.length ? ` You can send ${availablePets.length} more active pet${availablePets.length === 1 ? "" : "s"}.` : ""}`;
   } else {
     worldBossStatus.textContent =
       `${hpText} · ${
         availablePets.length
-          ? "Send an unused active pet."
-            : "No unused active pets remain; activate another pet, revive a fainted pet with a Revive Pill, or join next week."
+          ? `Choose up to ${Math.min(6, availablePets.length)} active pet${availablePets.length === 1 ? "" : "s"} to join together.`
+          : "No unused active pets remain; activate another pet or revive a fainted pet with a Revive Pill."
       } Pets deal damage continuously.`;
   }
 
-  worldBossPetSelect.disabled = state.joined || state.defeated || availablePets.length === 0;
-  worldBossAction.hidden = state.defeated || state.joined;
-  worldBossAction.disabled = state.joined || state.defeated || availablePets.length === 0;
-  worldBossAction.textContent = availablePets.length ? "Join the fight" : "No eligible pet";
+  worldBossAction.hidden = state.defeated;
+  worldBossAction.disabled =
+    state.defeated || availablePets.length === 0 || selectedWorldBossPetIds.size === 0;
+  worldBossAction.textContent = selectedWorldBossPetIds.size
+    ? `Send ${selectedWorldBossPetIds.size} pet${selectedWorldBossPetIds.size === 1 ? "" : "s"}`
+    : "Select active pets";
 
   worldBossOwnedPets.replaceChildren();
   const userPets = Array.isArray(state.userPets) ? state.userPets : [];
@@ -2802,6 +2811,43 @@ async function reopenWorldBoss() {
   }
 }
 
+function renderWorldBossPetSelection() {
+  const availablePets = Array.isArray(worldBossState?.availablePets)
+    ? worldBossState.availablePets
+    : [];
+  worldBossPetOptions.replaceChildren();
+  for (const pet of availablePets) {
+    const label = document.createElement("label");
+    label.className = "world-boss-pet-option";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.dataset.worldBossPetId = pet.ownedPetId;
+    checkbox.checked = selectedWorldBossPetIds.has(pet.ownedPetId);
+    checkbox.disabled = Boolean(worldBossState?.defeated);
+    const details = document.createElement("span");
+    details.textContent =
+      `${pet.petName} · ${pet.rarity} · ATK/hr ${pet.attack} / DEF ${pet.defense} / HP ${pet.maxHp}`;
+    label.append(checkbox, details);
+    worldBossPetOptions.append(label);
+  }
+  if (availablePets.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "world-boss-pet-options-empty";
+    empty.textContent = worldBossState?.defeated
+      ? "This week's raid has ended."
+      : "No active pets are available to join.";
+    worldBossPetOptions.append(empty);
+  }
+
+  const selectedPets = availablePets.filter((pet) =>
+    selectedWorldBossPetIds.has(pet.ownedPetId)
+  );
+  const combinedAttack = selectedPets.reduce((total, pet) => total + Number(pet.attack), 0);
+  worldBossPetStats.textContent = selectedPets.length
+    ? `${selectedPets.length} selected · Combined attack ${combinedAttack.toLocaleString()} damage/hour before raid bonuses.`
+    : "Select the active pets you want to send into the raid.";
+}
+
 async function loadWorldBoss() {
   if (!supabase || !signedInUserId) return false;
   try {
@@ -2826,13 +2872,15 @@ async function loadWorldBoss() {
 }
 
 async function joinWorldBoss() {
-  if (worldBossAction.disabled || !worldBossPetSelect.value) return;
+  const ownedPetIds = [...selectedWorldBossPetIds];
+  if (worldBossAction.disabled || ownedPetIds.length === 0) return;
   worldBossAction.disabled = true;
-  worldBossStatus.textContent = "Sending your pet into battle…";
+  worldBossStatus.textContent =
+    `Sending ${ownedPetIds.length} pet${ownedPetIds.length === 1 ? "" : "s"} into battle…`;
   try {
     worldBossState = await invokeAccountAdmin({
-      action: "join_world_boss",
-      ownedPetId: worldBossPetSelect.value,
+      action: "join_world_boss_pets",
+      ownedPetIds,
     });
     renderWorldBoss();
   } catch (error) {
