@@ -2260,13 +2260,30 @@ body.has-world-boss-victory .page {
   font-size: 0.72rem;
 }
 
+.support-conversation-status {
+  width: fit-content;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #eee5f5;
+  color: #624178;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
 .support-admin-thread {
   display: grid;
   min-width: 0;
   grid-template-rows: auto minmax(180px, 1fr) auto;
 }
 
-.support-admin-thread h4 {
+.support-admin-thread-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.support-admin-thread-heading h4 {
   margin: 0;
 }
 

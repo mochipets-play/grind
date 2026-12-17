@@ -517,7 +517,11 @@
                       <ul id="admin-support-conversations" class="support-conversations"></ul>
                     </section>
                     <section class="support-admin-thread" aria-labelledby="admin-support-thread-title">
-                      <h4 id="admin-support-thread-title">Select a conversation</h4>
+                      <div class="support-admin-thread-heading">
+                        <h4 id="admin-support-thread-title">Select a conversation</h4>
+                        <span id="admin-support-thread-status" class="support-conversation-status" hidden></span>
+                        <button id="admin-support-resolve" class="member-action member-action--points" type="button" hidden>Mark as resolved</button>
+                      </div>
                       <ol id="admin-support-messages" class="support-messages" aria-live="polite"></ol>
                       <form id="admin-support-reply-form" class="support-compose" hidden>
                         <label class="sr-only" for="admin-support-reply">Reply to member</label>

@@ -456,6 +456,7 @@ Deno.serve(async (request) => {
           .from("support_conversations")
           .select("id, status, updated_at")
           .eq("profile_id", user.userId)
+          .eq("status", "open")
           .maybeSingle();
         if (conversationError) {
           console.error("Support conversation lookup failed", conversationError.code);
@@ -482,34 +483,15 @@ Deno.serve(async (request) => {
           return respond(400, { error: "Messages must be between 1 and 2,000 characters." }, origin);
         }
 
-        const { data: conversation, error: conversationError } = await adminClient
-          .from("support_conversations")
-          .upsert(
-            { profile_id: user.userId, status: "open", updated_at: new Date().toISOString() },
-            { onConflict: "profile_id" },
-          )
-          .select("id")
-          .single();
-        if (conversationError || !conversation) {
-          console.error("Support conversation create failed", conversationError?.code);
-          return respond(500, { error: "Could not start your support conversation." }, origin);
-        }
-
-        const { data: savedMessage, error: messageError } = await adminClient
-          .from("support_messages")
-          .insert({
-            conversation_id: conversation.id,
-            sender_id: user.userId,
-            sender_role: "user",
-            message,
-          })
-          .select("id, sender_role, message, created_at")
-          .single();
-        if (messageError || !savedMessage) {
-          console.error("Support message save failed", messageError?.code);
+        const { data, error } = await adminClient.rpc("send_support_message", {
+          p_profile_id: user.userId,
+          p_message: message,
+        });
+        if (error || !data) {
+          console.error("Support message save failed", error?.code);
           return respond(500, { error: "Could not send your support message." }, origin);
         }
-        return respond(200, { conversationId: conversation.id, message: savedMessage }, origin);
+        return respond(200, data as Record<string, unknown>, origin);
       }
 
       if (action === "allocate_pet_stat") {
@@ -1235,6 +1217,27 @@ Deno.serve(async (request) => {
       }, origin);
     }
 
+    if (action === "support_admin_resolve") {
+      const conversationId = typeof input.conversationId === "string" ? input.conversationId : "";
+      if (!isUuid(conversationId)) {
+        return respond(400, { error: "Choose a support conversation." }, origin);
+      }
+      const { data: conversation, error } = await adminClient
+        .from("support_conversations")
+        .update({ status: "resolved" })
+        .eq("id", conversationId)
+        .select("id, status")
+        .maybeSingle();
+      if (error) {
+        console.error("Support conversation resolution failed", error.code);
+        return respond(500, { error: "Could not resolve this support conversation." }, origin);
+      }
+      if (!conversation) {
+        return respond(404, { error: "Support conversation not found." }, origin);
+      }
+      return respond(200, { conversation }, origin);
+    }
+
     if (action === "support_admin_reply") {
       const conversationId = typeof input.conversationId === "string" ? input.conversationId : "";
       const message = typeof input.message === "string" ? input.message.trim() : "";
@@ -1246,7 +1249,7 @@ Deno.serve(async (request) => {
       }
       const { data: conversation, error: conversationError } = await adminClient
         .from("support_conversations")
-        .select("id")
+        .select("id, status")
         .eq("id", conversationId)
         .maybeSingle();
       if (conversationError) {
@@ -1254,6 +1257,9 @@ Deno.serve(async (request) => {
         return respond(500, { error: "Could not load that support conversation." }, origin);
       }
       if (!conversation) return respond(404, { error: "Support conversation not found." }, origin);
+      if (conversation.status !== "open") {
+        return respond(409, { error: "This conversation is resolved." }, origin);
+      }
 
       const { data: savedMessage, error: messageError } = await adminClient
         .from("support_messages")

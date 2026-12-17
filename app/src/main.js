@@ -46,7 +46,9 @@ const adminSupportStatus = document.querySelector("#admin-support-status");
 const adminSupportConversations = document.querySelector("#admin-support-conversations");
 const adminSupportMessages = document.querySelector("#admin-support-messages");
 const adminSupportThreadTitle = document.querySelector("#admin-support-thread-title");
+const adminSupportThreadStatus = document.querySelector("#admin-support-thread-status");
 const refreshSupportConversationsButton = document.querySelector("#refresh-support-conversations");
+const adminSupportResolve = document.querySelector("#admin-support-resolve");
 const adminSupportReplyForm = document.querySelector("#admin-support-reply-form");
 const adminSupportReply = document.querySelector("#admin-support-reply");
 const adminSupportSend = document.querySelector("#admin-support-send");
@@ -1730,10 +1732,13 @@ async function loadSupportConversations() {
       const latest = document.createElement("span");
       latest.className = "support-conversation-preview";
       latest.textContent = conversation.latestMessage?.message ?? "No messages";
+      const status = document.createElement("span");
+      status.className = "support-conversation-status";
+      status.textContent = conversation.status === "resolved" ? "Resolved" : "Open";
       const time = document.createElement("time");
       time.dateTime = conversation.updated_at;
       time.textContent = new Date(conversation.updated_at).toLocaleString();
-      button.append(title, email, latest, time);
+      button.append(title, email, status, latest, time);
       button.addEventListener("click", () => {
         selectedSupportConversationId = conversation.id;
         void loadAdminSupportThread();
@@ -1750,6 +1755,8 @@ async function loadSupportConversations() {
       adminSupportMessages.replaceChildren();
       adminSupportReplyForm.hidden = true;
       adminSupportThreadTitle.textContent = "Select a conversation";
+      adminSupportThreadStatus.hidden = true;
+      adminSupportResolve.hidden = true;
     }
     return true;
   } catch (error) {
@@ -1775,11 +1782,33 @@ async function loadAdminSupportThread() {
     adminSupportThreadTitle.textContent =
       result.member?.nickname || result.member?.email || "Support conversation";
     renderSupportMessages(adminSupportMessages, result.messages ?? []);
-    adminSupportReplyForm.hidden = false;
+    const isResolved = result.conversation.status === "resolved";
+    adminSupportThreadStatus.textContent = isResolved ? "Resolved" : "Open";
+    adminSupportThreadStatus.hidden = false;
+    adminSupportResolve.hidden = isResolved;
+    adminSupportReplyForm.hidden = isResolved;
     return true;
   } catch (error) {
     showStatus(adminSupportStatus, error.message, "error");
     return false;
+  }
+}
+
+async function resolveSupportConversation() {
+  if (!selectedSupportConversationId) return;
+  adminSupportResolve.disabled = true;
+  showStatus(adminSupportStatus, "Marking conversation as resolved…");
+  try {
+    await invokeAccountAdmin({
+      action: "support_admin_resolve",
+      conversationId: selectedSupportConversationId,
+    });
+    await Promise.all([loadAdminSupportThread(), loadSupportConversations()]);
+    showStatus(adminSupportStatus, "Conversation resolved.", "success");
+  } catch (error) {
+    showStatus(adminSupportStatus, error.message, "error");
+  } finally {
+    adminSupportResolve.disabled = false;
   }
 }
 
@@ -3990,6 +4019,7 @@ refreshSupportConversationsButton.addEventListener("click", () => {
   void loadSupportConversations();
   if (selectedSupportConversationId) void loadAdminSupportThread();
 });
+adminSupportResolve.addEventListener("click", () => void resolveSupportConversation());
 adminSupportReplyForm.addEventListener("submit", (event) => void sendSupportReply(event));
 shopBuyOneWithdrawalSlipButton.addEventListener("click", () =>
   void buyWithdrawalSlips(1, shopBuyOneWithdrawalSlipButton, shopWithdrawalStatus),
