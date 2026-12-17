@@ -42,6 +42,14 @@ const supportChatStatus = document.querySelector("#support-chat-status");
 const supportChatForm = document.querySelector("#support-chat-form");
 const supportChatInput = document.querySelector("#support-chat-input");
 const supportChatSend = document.querySelector("#support-chat-send");
+const guidePanel = document.querySelector("#guide-panel");
+const guideLauncher = document.querySelector("#guide-launcher");
+const guideClose = document.querySelector("#guide-close");
+const guideProgress = document.querySelector("#guide-progress");
+const guideStepTitle = document.querySelector("#guide-step-title");
+const guideStepDescription = document.querySelector("#guide-step-description");
+const guidePrevious = document.querySelector("#guide-previous");
+const guideNext = document.querySelector("#guide-next");
 const adminSupportStatus = document.querySelector("#admin-support-status");
 const adminSupportConversations = document.querySelector("#admin-support-conversations");
 const adminSupportMessages = document.querySelector("#admin-support-messages");
@@ -283,6 +291,9 @@ let worldBossAnnouncementTimer = null;
 let worldBossAnnouncementWeek = null;
 let worldBossAnnouncementIsVictory = false;
 let worldBossAnnouncementDefeatWeek = null;
+let guideSteps = [];
+let guideStepIndex = 0;
+let guideTarget = null;
 let adminWorldBossRequestInFlight = false;
 
 const gameItemDefinitions = {
@@ -530,6 +541,7 @@ function renderSignedOut() {
 
 async function renderSession(session) {
   const renderId = ++sessionRenderId;
+  closeGuide();
   supportThreadRequestId += 1;
   supportConversationRequestId += 1;
   adminSupportThreadRequestId += 1;
@@ -1666,6 +1678,229 @@ function renderSupportMessages(container, messages) {
     container.append(message);
   }
   container.scrollTop = container.scrollHeight;
+}
+
+function getGuideSteps() {
+  if (!accountView.hidden) {
+    const steps = [
+      {
+        title: "Your home and balances",
+        description: "Home shows your MochiPoints, Referral Coins, and recent points activity. The invite link has its own guide step.",
+        target: "#account-points",
+        accountTab: "home",
+      },
+      {
+        title: "Invite friends",
+        description: "Copy your referral link and share it with friends. When a referred friend is approved, you both receive rewards, and you earn a share of their future MochiPoints.",
+        target: "#referral-title",
+        accountTab: "home",
+      },
+      {
+        title: "Shop",
+        description: "Browse pets and shop items here. Pet and item listings show their prices; withdrawal slips can also be bought with Referral Coins.",
+        target: "#pet-shop-title",
+        accountTab: "shop",
+      },
+      {
+        title: "My Pets",
+        description: "Activate up to six pets to earn MochiPoints over time. View pet levels and stats, merge matching idle pets, or sell pets back to the Shop.",
+        target: "#owned-pets-title",
+        accountTab: "pets",
+      },
+      {
+        title: "Inventory",
+        description: "Your bag holds pets' items, eggs, care supplies, and decor. Select an item to see its details and available actions.",
+        target: "#inventory-title",
+        accountTab: "inventory",
+      },
+      {
+        title: "Withdraw",
+        description: "Submit a GCash withdrawal request when you have enough MochiPoints and Withdrawal Slips. An admin reviews each request.",
+        target: "#withdrawal-title",
+        accountTab: "withdrawal",
+      },
+      {
+        title: "Activities",
+        description: "Send idle pets on expeditions, use the incubator, craft items, and decorate your Mochipets home from this tab.",
+        target: "#expedition-title",
+        accountTab: "activities",
+      },
+      {
+        title: "World Boss",
+        description: "Tap the World Boss face near the top of the page to send an active pet into the shared weekly raid and earn rewards.",
+        target: "#world-boss-launcher",
+      },
+      {
+        title: "Contact Support",
+        description: "Use the Support bubble to message the team. Your conversation and replies appear there.",
+        target: "#support-chat-launcher",
+      },
+    ];
+
+    if (!adminTab.hidden) {
+      steps.push(
+        {
+          title: "Admin tools",
+          description: "Administrators have extra tools for reviewing accounts, managing the shop, and helping members.",
+          target: "#admin-tab",
+          accountTab: "admin",
+        },
+        {
+          title: "Approvals",
+          description: "Review new accounts and approve eligible members here.",
+          target: "#admin-approvals-tab",
+          accountTab: "admin",
+          adminSection: "approvals",
+        },
+        {
+          title: "Members",
+          description: "Manage member accounts and grant supported items from the Members section.",
+          target: "#admin-members-tab",
+          accountTab: "admin",
+          adminSection: "members",
+        },
+        {
+          title: "Banned accounts",
+          description: "Review banned accounts and restore access when appropriate.",
+          target: "#admin-banned-tab",
+          accountTab: "admin",
+          adminSection: "banned",
+        },
+        {
+          title: "Shop and items",
+          description: "Manage pet and item listings, prices, stock, and visibility.",
+          target: "#admin-shop-tab",
+          accountTab: "admin",
+          adminSection: "shop",
+        },
+        {
+          title: "Points",
+          description: "Review member points activity and use the available admin point tools.",
+          target: "#admin-points-tab",
+          accountTab: "admin",
+          adminSection: "points",
+        },
+        {
+          title: "Support conversations",
+          description: "Read and reply to member conversations. Mark a conversation resolved when the issue is handled.",
+          target: "#admin-support-tab",
+          accountTab: "admin",
+          adminSection: "support",
+        },
+        {
+          title: "Withdrawals",
+          description: "Review member GCash requests, approve or decline them, and mark approved requests paid.",
+          target: "#admin-withdrawals-tab",
+          accountTab: "admin",
+          adminSection: "withdrawals",
+        },
+        {
+          title: "World Boss controls",
+          description: "Review the current raid and manage its health, attacks, and skill settings.",
+          target: "#admin-world-boss-tab",
+          accountTab: "admin",
+          adminSection: "world-boss",
+        },
+      );
+    }
+
+    return steps;
+  }
+
+  if (!pendingView.hidden) {
+    return [
+      {
+        title: "Choose a payment method",
+        description: "The pending-account page lists payment methods and the amount due. Open a QR code to scan it with your payment app.",
+        target: "#payment-methods-title",
+      },
+      {
+        title: "Upload your receipt",
+        description: "After paying, upload your receipt for admin review. Once your account is approved, Mochi will guide you through the features here.",
+        target: "#proof-upload-form",
+      },
+    ];
+  }
+
+  if (!authView.hidden) {
+    return [
+      {
+        title: "Sign in or create an account",
+        description: "Use Sign in if you already have an account, or Create account to register. After approval, open Mochi's face again for a tour of the app.",
+        target: "#auth-view",
+      },
+    ];
+  }
+
+  return [
+    {
+      title: "Getting your account ready",
+      description: "Once the sign-in check finishes, Mochi can guide you through each feature available to your account.",
+      target: "#page-title",
+    },
+  ];
+}
+
+function closeGuide() {
+  if (guideTarget) {
+    guideTarget.classList.remove("guide-highlight");
+    guideTarget = null;
+  }
+  guidePanel.hidden = true;
+  guideLauncher.setAttribute("aria-expanded", "false");
+}
+
+function showGuideStep() {
+  if (guideTarget) {
+    guideTarget.classList.remove("guide-highlight");
+    guideTarget = null;
+  }
+
+  const step = guideSteps[guideStepIndex];
+  if (!step) {
+    closeGuide();
+    return;
+  }
+
+  if (step.accountTab) openAccountTab(step.accountTab);
+  if (step.adminSection) setAdminSection(step.adminSection);
+
+  guideProgress.textContent = `Step ${guideStepIndex + 1} of ${guideSteps.length}`;
+  guideStepTitle.textContent = step.title;
+  guideStepDescription.textContent = step.description;
+  guidePrevious.disabled = guideStepIndex === 0;
+  guideNext.textContent = guideStepIndex === guideSteps.length - 1 ? "Finish" : "Next";
+
+  const target = document.querySelector(step.target);
+  if (!target || target.closest("[hidden]")) {
+    console.error("Guide target is unavailable", step.target);
+    guideStepDescription.textContent += " This section is not available on this screen.";
+    return;
+  }
+
+  guideTarget = target;
+  guideTarget.classList.add("guide-highlight");
+  guideTarget.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+}
+
+function startGuide() {
+  guideSteps = getGuideSteps();
+  guideStepIndex = 0;
+  guidePanel.hidden = false;
+  guideLauncher.setAttribute("aria-expanded", "true");
+  showGuideStep();
+  guideNext.focus();
+}
+
+function advanceGuide(direction) {
+  const nextIndex = guideStepIndex + direction;
+  if (nextIndex < 0) return;
+  if (nextIndex >= guideSteps.length) {
+    closeGuide();
+    return;
+  }
+  guideStepIndex = nextIndex;
+  showGuideStep();
 }
 
 async function loadMemberSupportThread() {
@@ -4015,6 +4250,16 @@ supportChatClose.addEventListener("click", () => {
   }
 });
 supportChatForm.addEventListener("submit", (event) => void sendSupportMessage(event));
+guideLauncher.addEventListener("click", () => {
+  if (guidePanel.hidden) startGuide();
+  else closeGuide();
+});
+guideClose.addEventListener("click", closeGuide);
+guidePanel.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeGuide();
+});
+guidePrevious.addEventListener("click", () => advanceGuide(-1));
+guideNext.addEventListener("click", () => advanceGuide(1));
 refreshSupportConversationsButton.addEventListener("click", () => {
   void loadSupportConversations();
   if (selectedSupportConversationId) void loadAdminSupportThread();
