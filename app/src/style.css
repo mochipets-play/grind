@@ -2141,6 +2141,35 @@ body.has-world-boss-victory .page {
   object-position: center;
 }
 
+.guide-pointer {
+  position: fixed;
+  z-index: 22;
+  width: 40px;
+  height: 56px;
+  pointer-events: none;
+  filter: drop-shadow(0 3px 2px rgb(73 53 60 / 20%));
+  animation: guide-point-bounce 720ms ease-in-out infinite alternate;
+}
+
+.guide-pointer[hidden] {
+  display: none;
+}
+
+.guide-pointer svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.guide-pointer path {
+  fill: none;
+  stroke: #c96863;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 5px;
+}
+
 .guide-panel {
   width: min(340px, calc(100vw - 32px));
   padding: 16px;
@@ -2236,6 +2265,15 @@ body.has-world-boss-victory .page {
   outline: 3px solid #e48c76 !important;
   outline-offset: 4px;
   box-shadow: 0 0 0 7px rgb(228 140 118 / 18%);
+}
+
+@keyframes guide-point-bounce {
+  from {
+    transform: translateY(3px);
+  }
+  to {
+    transform: translateY(-2px);
+  }
 }
 
 .support-chat-panel {

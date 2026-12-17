@@ -44,6 +44,7 @@ const supportChatInput = document.querySelector("#support-chat-input");
 const supportChatSend = document.querySelector("#support-chat-send");
 const guidePanel = document.querySelector("#guide-panel");
 const guideLauncher = document.querySelector("#guide-launcher");
+const guidePointer = document.querySelector("#guide-pointer");
 const guideClose = document.querySelector("#guide-close");
 const guideProgress = document.querySelector("#guide-progress");
 const guideStepTitle = document.querySelector("#guide-step-title");
@@ -1851,8 +1852,20 @@ function closeGuide() {
     guideTarget.classList.remove("guide-highlight");
     guideTarget = null;
   }
+  guidePointer.hidden = true;
   guidePanel.hidden = true;
   guideLauncher.setAttribute("aria-expanded", "false");
+}
+
+function positionGuidePointer() {
+  if (guidePointer.hidden || !guideTarget) return;
+  const targetRect = guideTarget.getBoundingClientRect();
+  const pointerWidth = 40;
+  guidePointer.style.left = `${Math.max(
+    4,
+    Math.min(targetRect.left + targetRect.width / 2 - pointerWidth / 2, window.innerWidth - pointerWidth - 4),
+  )}px`;
+  guidePointer.style.top = `${Math.max(4, Math.min(targetRect.bottom + 2, window.innerHeight - 60))}px`;
 }
 
 function showGuideStep() {
@@ -1860,6 +1873,7 @@ function showGuideStep() {
     guideTarget.classList.remove("guide-highlight");
     guideTarget = null;
   }
+  guidePointer.hidden = true;
 
   const step = guideSteps[guideStepIndex];
   if (!step) {
@@ -1895,7 +1909,7 @@ function showGuideStep() {
     const tabName = navigationTab.dataset.accountTab
       ? navigationTab.textContent.trim()
       : navigationTab.firstChild?.textContent.trim() || navigationTab.textContent.trim();
-    guideStepDescription.textContent += ` Select the highlighted ${tabName} tab to open it. Mochi will wait here while you explore.`;
+    guideStepDescription.textContent = `Click the ${tabName} tab to open it. Mochi will wait here while you explore. ${step.description}`;
   }
   guideNext.disabled = Boolean(navigationTab);
 
@@ -1908,6 +1922,8 @@ function showGuideStep() {
 
   guideTarget = target;
   guideTarget.classList.add("guide-highlight");
+  if (navigationTab) guidePointer.hidden = false;
+  positionGuidePointer();
   guideTarget.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
 }
 
@@ -4288,6 +4304,14 @@ guidePanel.addEventListener("keydown", (event) => {
 });
 guidePrevious.addEventListener("click", () => advanceGuide(-1));
 guideNext.addEventListener("click", () => advanceGuide(1));
+window.addEventListener("scroll", positionGuidePointer, { passive: true });
+window.addEventListener("resize", positionGuidePointer);
+document.querySelector("#account-tabs").addEventListener("scroll", positionGuidePointer, {
+  passive: true,
+});
+document.querySelector(".admin-section-tabs").addEventListener("scroll", positionGuidePointer, {
+  passive: true,
+});
 refreshSupportConversationsButton.addEventListener("click", () => {
   void loadSupportConversations();
   if (selectedSupportConversationId) void loadAdminSupportThread();
