@@ -447,6 +447,8 @@ Deno.serve(async (request) => {
       action === "redeem_referral_coin" ||
       action === "open_gift" ||
       action === "open_welcome_gift" ||
+      action === "open_world_boss_reward_box" ||
+      action === "use_world_boss_ticket" ||
       action === "world_boss_state" ||
       action === "join_world_boss" ||
       action === "join_world_boss_pets" ||
@@ -727,6 +729,50 @@ Deno.serve(async (request) => {
         return respond(200, data as Record<string, unknown>, origin);
       }
 
+      if (action === "open_world_boss_reward_box") {
+        const boxType = input.boxType;
+        if (
+          typeof boxType !== "string" ||
+          ![
+            "world_boss_godly_box",
+            "world_boss_mythical_box",
+            "world_boss_epic_box",
+          ].includes(boxType)
+        ) {
+          return respond(400, { error: "Choose a valid World Boss reward box." }, origin);
+        }
+        const { data, error } = await adminClient.rpc("open_world_boss_reward_box", {
+          p_user_id: user.userId,
+          p_box_type: boxType,
+        });
+        if (error) {
+          const message = petActionError(error, [
+            "Approved account required",
+            "Not enough crafting materials",
+          ]);
+          if (message) return respond(400, { error: message }, origin);
+          console.error("World Boss reward box opening failed", error.code);
+          return respond(500, { error: "Could not open the World Boss reward box." }, origin);
+        }
+        return respond(200, data as Record<string, unknown>, origin);
+      }
+
+      if (action === "use_world_boss_ticket") {
+        const { data, error } = await adminClient.rpc("use_world_boss_ticket", {
+          p_user_id: user.userId,
+        });
+        if (error) {
+          const message = petActionError(error, [
+            "Approved account required",
+            "Not enough crafting materials",
+          ]);
+          if (message) return respond(400, { error: message }, origin);
+          console.error("World Boss ticket use failed", error.code);
+          return respond(500, { error: "Could not use the World Boss ticket." }, origin);
+        }
+        return respond(200, data as Record<string, unknown>, origin);
+      }
+
       if (
         action === "world_boss_state" ||
         action === "join_world_boss" ||
@@ -750,6 +796,15 @@ Deno.serve(async (request) => {
           !isUuid(ownedPetId)
         ) {
           return respond(400, { error: "Choose a valid pet for the World Boss." }, origin);
+        }
+        if (action === "world_boss_state") {
+          const { error: rewardsError } = await adminClient.rpc(
+            "award_due_world_boss_weekly_rewards",
+          );
+          if (rewardsError) {
+            console.error("Weekly World Boss reward settlement failed", rewardsError.code);
+            return respond(500, { error: "Could not settle weekly World Boss rewards." }, origin);
+          }
         }
         const { data, error } = await adminClient.rpc(
           action === "world_boss_state"
