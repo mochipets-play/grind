@@ -1836,6 +1836,94 @@ body.has-world-boss-victory .page {
   clip-path: polygon(0 0, 24% 32%, 0 40%, 33% 55%, 12% 73%, 57% 72%, 100% 100%, 76% 50%, 90% 12%);
 }
 
+.rarity-badge.world-boss-rank-badge {
+  box-sizing: border-box;
+  width: 30px;
+  height: 30px;
+  justify-content: center;
+  padding: 0;
+  line-height: 1;
+}
+
+.world-boss-rank-badge[data-rank="2"],
+.world-boss-rank-badge[data-rank="3"] {
+  position: relative;
+  isolation: isolate;
+}
+
+.world-boss-rank-badge[data-rank="2"]::before,
+.world-boss-rank-badge[data-rank="2"]::after,
+.world-boss-rank-badge[data-rank="3"]::before,
+.world-boss-rank-badge[data-rank="3"]::after {
+  position: absolute;
+  z-index: -1;
+  top: 50%;
+  width: 15px;
+  height: 20px;
+  border: 1px solid currentColor;
+  content: "";
+  transform-origin: center;
+}
+
+.world-boss-rank-badge[data-rank="2"]::before,
+.world-boss-rank-badge[data-rank="2"]::after {
+  background: linear-gradient(145deg, #fff0b3, #fb923c, #ef4444);
+  color: #c2410c;
+  filter: drop-shadow(0 0 3px rgb(249 115 22 / 70%));
+}
+
+.world-boss-rank-badge[data-rank="3"]::before,
+.world-boss-rank-badge[data-rank="3"]::after {
+  background: linear-gradient(145deg, #f5edff, #d8b4fe, #8b5cf6);
+  color: #7542a5;
+  filter: drop-shadow(0 0 3px rgb(139 92 246 / 70%));
+}
+
+.world-boss-rank-badge[data-rank="2"]::before,
+.world-boss-rank-badge[data-rank="3"]::before {
+  left: -9px;
+  clip-path: polygon(100% 0, 82% 30%, 100% 38%, 68% 54%, 88% 73%, 45% 70%, 0 100%, 24% 50%, 10% 12%);
+  transform: translateY(-50%) rotate(-12deg);
+  animation: leaderboard-wing-flap-left 900ms ease-in-out infinite alternate;
+}
+
+.world-boss-rank-badge[data-rank="2"]::after,
+.world-boss-rank-badge[data-rank="3"]::after {
+  right: -9px;
+  clip-path: polygon(0 0, 18% 30%, 0 38%, 32% 54%, 12% 73%, 55% 70%, 100% 100%, 76% 50%, 90% 12%);
+  transform: translateY(-50%) rotate(12deg);
+  animation: leaderboard-wing-flap-right 900ms ease-in-out infinite alternate;
+}
+
+@keyframes leaderboard-wing-flap-left {
+  from {
+    transform: translateY(-50%) rotate(-8deg) scaleY(0.9);
+  }
+
+  to {
+    transform: translateY(-50%) rotate(-24deg) scaleY(1.08);
+  }
+}
+
+@keyframes leaderboard-wing-flap-right {
+  from {
+    transform: translateY(-50%) rotate(8deg) scaleY(0.9);
+  }
+
+  to {
+    transform: translateY(-50%) rotate(24deg) scaleY(1.08);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .world-boss-rank-badge[data-rank="2"]::before,
+  .world-boss-rank-badge[data-rank="2"]::after,
+  .world-boss-rank-badge[data-rank="3"]::before,
+  .world-boss-rank-badge[data-rank="3"]::after {
+    animation: none;
+  }
+}
+
 @keyframes rarity-godly-aura {
   0%,
   100% {

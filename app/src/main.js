@@ -2636,6 +2636,7 @@ function renderWorldBoss() {
     if (rankRarity) {
       const rankBadge = createRarityBadge(rankRarity);
       rankBadge.classList.add("world-boss-rank-badge");
+      rankBadge.dataset.rank = String(index + 1);
       rankBadge.textContent = String(index + 1);
       row.append(rankBadge);
     }
