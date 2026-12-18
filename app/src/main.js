@@ -17,6 +17,7 @@ const worldBossDialogClose = document.querySelector("#world-boss-dialog-close");
 const worldBossLeaderboardLauncher = document.querySelector("#world-boss-leaderboard-launcher");
 const worldBossLeaderboardDialog = document.querySelector("#world-boss-leaderboard-dialog");
 const worldBossLeaderboardDialogClose = document.querySelector("#world-boss-leaderboard-dialog-close");
+const worldBossLeaderboardResetTimer = document.querySelector("#world-boss-leaderboard-reset-timer");
 const petInfoDialog = document.querySelector("#pet-info-dialog");
 const petInfoDialogClose = document.querySelector("#pet-info-dialog-close");
 const petInfoImage = document.querySelector("#pet-info-image");
@@ -274,12 +275,17 @@ worldBossDialog.addEventListener("click", (event) => {
   if (event.target === worldBossDialog) worldBossDialog.close();
 });
 worldBossLeaderboardLauncher.addEventListener("click", () => {
-  if (!worldBossLeaderboardDialog.open) worldBossLeaderboardDialog.showModal();
+  if (!worldBossLeaderboardDialog.open) {
+    worldBossLeaderboardDialog.showModal();
+    startWorldBossLeaderboardResetTimer();
+    void loadWorldBoss();
+  }
 });
 worldBossLeaderboardDialogClose.addEventListener("click", () => worldBossLeaderboardDialog.close());
 worldBossLeaderboardDialog.addEventListener("click", (event) => {
   if (event.target === worldBossLeaderboardDialog) worldBossLeaderboardDialog.close();
 });
+worldBossLeaderboardDialog.addEventListener("close", stopWorldBossLeaderboardResetTimer);
 worldBossDialog.addEventListener("close", () => {
   if (worldBossPollTimer !== null) {
     window.clearTimeout(worldBossPollTimer);
@@ -320,6 +326,8 @@ let equippedDecor = [];
 let worldBossState = null;
 let petInfoOwnedPetId = null;
 let worldBossPollTimer = null;
+let worldBossLeaderboardTimer = null;
+let nextWorldBossLeaderboardReset = 0;
 let worldBossAnnouncementTimer = null;
 let worldBossAnnouncementWeek = null;
 let worldBossAnnouncementIsVictory = false;
@@ -2535,7 +2543,8 @@ function renderWorldBoss() {
       worldBossAnnouncementIsVictory = false;
     }
   }
-  const resetAt = new Date(state.resetsAt).toLocaleString();
+  const resetAt =
+    `${new Date(state.resetsAt).toLocaleString(undefined, { timeZone: "Asia/Manila" })} PHT`;
   const hpText = `Boss HP ${currentHp.toLocaleString()}/${maxHp.toLocaleString()} · Resets ${resetAt}`;
   if (state.defeated) {
     const firstPlacePrize = state.rank === 1 ? " plus an SSS Syringe" : "";
@@ -2620,13 +2629,14 @@ function renderWorldBoss() {
     worldBossParticipants.append(empty);
   }
 
-  const leaderboardMonth = new Date(`${state.leaderboardMonth}T00:00:00Z`);
-  worldBossLeaderboardTitle.textContent = Number.isNaN(leaderboardMonth.getTime())
-    ? "Monthly damage ranking"
-    : `${leaderboardMonth.toLocaleDateString(undefined, {
+  const leaderboardWeekStart = new Date(`${state.leaderboardWeekStart}T00:00:00+08:00`);
+  worldBossLeaderboardTitle.textContent = Number.isNaN(leaderboardWeekStart.getTime())
+    ? "Weekly damage ranking"
+    : `Week of ${leaderboardWeekStart.toLocaleDateString(undefined, {
         month: "long",
+        day: "numeric",
         year: "numeric",
-        timeZone: "UTC",
+        timeZone: "Asia/Manila",
       })} damage ranking`;
   worldBossLeaderboard.replaceChildren();
   for (const [index, contributor] of (state.leaderboard ?? []).entries()) {
@@ -2654,10 +2664,59 @@ function renderWorldBoss() {
   }
   if (!state.leaderboard?.length) {
     const empty = document.createElement("li");
-    empty.textContent = "No World Boss damage recorded this month yet.";
+    empty.textContent = "No World Boss damage recorded this week yet.";
     worldBossLeaderboard.append(empty);
   }
   scheduleWorldBossRefresh();
+}
+
+function getNextPhilippinesLeaderboardReset(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (type) => Number(parts.find((entry) => entry.type === type)?.value);
+  const year = part("year");
+  const month = part("month");
+  const day = part("day");
+  const localDate = new Date(Date.UTC(year, month - 1, day));
+  const daysUntilSunday = (7 - localDate.getUTCDay()) % 7;
+  const resetAt = Date.UTC(year, month - 1, day + daysUntilSunday) - 8 * 60 * 60 * 1000;
+  return resetAt > now.getTime() ? resetAt : resetAt + 7 * 24 * 60 * 60 * 1000;
+}
+
+function updateWorldBossLeaderboardResetTimer() {
+  const now = Date.now();
+  if (now >= nextWorldBossLeaderboardReset) {
+    nextWorldBossLeaderboardReset = getNextPhilippinesLeaderboardReset();
+    void loadWorldBoss();
+  }
+
+  const secondsRemaining = Math.max(
+    0,
+    Math.floor((nextWorldBossLeaderboardReset - now) / 1000),
+  );
+  const days = Math.floor(secondsRemaining / 86_400);
+  const hours = Math.floor((secondsRemaining % 86_400) / 3_600);
+  const minutes = Math.floor((secondsRemaining % 3_600) / 60);
+  const seconds = secondsRemaining % 60;
+  worldBossLeaderboardResetTimer.textContent =
+    `Boss and leaderboard reset in ${days}d ${hours}h ${minutes}m ${seconds}s (Sunday, 12:00 AM PHT)`;
+}
+
+function startWorldBossLeaderboardResetTimer() {
+  nextWorldBossLeaderboardReset = getNextPhilippinesLeaderboardReset();
+  updateWorldBossLeaderboardResetTimer();
+  worldBossLeaderboardTimer = window.setInterval(updateWorldBossLeaderboardResetTimer, 1000);
+}
+
+function stopWorldBossLeaderboardResetTimer() {
+  if (worldBossLeaderboardTimer !== null) {
+    window.clearInterval(worldBossLeaderboardTimer);
+    worldBossLeaderboardTimer = null;
+  }
 }
 
 function scheduleWorldBossRefresh() {
@@ -2679,9 +2738,10 @@ async function loadAdminWorldBoss(statusMessage = "", statusKind = "") {
   if (!supabase || adminPanel.hidden) return false;
   try {
     const state = await invokeAccountAdmin({ action: "world_boss_admin_state" });
-    const resetAt = new Date(state.resetsAt).toLocaleString();
+    const resetAt =
+      `${new Date(state.resetsAt).toLocaleString(undefined, { timeZone: "Asia/Manila" })} PHT`;
     adminWorldBossCurrent.textContent =
-      `Current UTC raid: ${Number(state.currentHp).toLocaleString()} / ${Number(state.maxHp).toLocaleString()} HP · Resets ${resetAt} · ${state.defeated ? "Defeated" : "Active"}`;
+      `Current PHT raid: ${Number(state.currentHp).toLocaleString()} / ${Number(state.maxHp).toLocaleString()} HP · Resets ${resetAt} · ${state.defeated ? "Defeated" : "Active"}`;
     adminWorldBossAttackEnabled.checked = Boolean(state.normalAttackEnabled);
     adminWorldBossAttackInterval.value = String(state.normalAttackIntervalMinutes);
     adminWorldBossAttackBasePercent.value = String(state.normalAttackBaseDamagePercent);

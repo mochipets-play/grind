@@ -111,6 +111,23 @@ function corsHeaders(origin: string) {
   };
 }
 
+function philippinesLeaderboardWeekStart(now: Date) {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (type: string) => parts.find((entry) => entry.type === type)?.value;
+  const localDate = new Date(Date.UTC(
+    Number(part("year")),
+    Number(part("month")) - 1,
+    Number(part("day")),
+  ));
+  localDate.setUTCDate(localDate.getUTCDate() - localDate.getUTCDay());
+  return localDate.toISOString().slice(0, 10);
+}
+
 function respond(status: number, body: Record<string, unknown>, origin: string) {
   return new Response(JSON.stringify(body), {
     status,
@@ -801,31 +818,29 @@ Deno.serve(async (request) => {
           if ((participantPage?.length ?? 0) < participantPageSize) break;
         }
 
-        const now = new Date();
-        const leaderboardMonth =
-          `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-01`;
-        const monthlyScores: Array<{ profile_id: string; total_damage: number }> = [];
-        const monthlyScorePageSize = 500;
-        for (let offset = 0; ; offset += monthlyScorePageSize) {
-          const { data: monthlyScorePage, error: monthlyScoresError } = await adminClient
-            .from("world_boss_monthly_scores")
+        const leaderboardWeekStart = philippinesLeaderboardWeekStart(new Date());
+        const weeklyScores: Array<{ profile_id: string; total_damage: number }> = [];
+        const weeklyScorePageSize = 500;
+        for (let offset = 0; ; offset += weeklyScorePageSize) {
+          const { data: weeklyScorePage, error: weeklyScoresError } = await adminClient
+            .from("world_boss_weekly_scores")
             .select("profile_id, total_damage")
-            .eq("month_start", leaderboardMonth)
+            .eq("week_start", leaderboardWeekStart)
             .order("total_damage", { ascending: false })
             .order("profile_id")
-            .range(offset, offset + monthlyScorePageSize - 1);
-          if (monthlyScoresError) {
-            console.error("World Boss monthly leaderboard lookup failed", monthlyScoresError.code);
-            return respond(500, { error: "Could not load the monthly World Boss leaderboard." }, origin);
+            .range(offset, offset + weeklyScorePageSize - 1);
+          if (weeklyScoresError) {
+            console.error("World Boss weekly leaderboard lookup failed", weeklyScoresError.code);
+            return respond(500, { error: "Could not load the weekly World Boss leaderboard." }, origin);
           }
-          monthlyScores.push(...(monthlyScorePage ?? []));
-          if ((monthlyScorePage?.length ?? 0) < monthlyScorePageSize) break;
+          weeklyScores.push(...(weeklyScorePage ?? []));
+          if ((weeklyScorePage?.length ?? 0) < weeklyScorePageSize) break;
         }
 
         const nicknameByProfileId = new Map<string, string | null>();
         const participantIds = [...new Set([
           ...participants.map((participant) => participant.profile_id),
-          ...monthlyScores.map((score) => score.profile_id),
+          ...weeklyScores.map((score) => score.profile_id),
         ])];
         const profilePageSize = 100;
         for (let offset = 0; offset < participantIds.length; offset += profilePageSize) {
@@ -849,7 +864,7 @@ Deno.serve(async (request) => {
           petName: participant.pet_name,
           damage: participant.total_damage,
         }));
-        const leaderboard = monthlyScores.map((score) => ({
+        const leaderboard = weeklyScores.map((score) => ({
           nickname: nicknameByProfileId.get(score.profile_id) ?? "Mochipets member",
           damage: Number(score.total_damage) || 0,
         }));
@@ -857,7 +872,7 @@ Deno.serve(async (request) => {
           200,
           {
             ...bossState,
-            leaderboardMonth,
+            leaderboardWeekStart,
             nickname: nicknameByProfileId.get(user.userId) ?? null,
             userPets: Array.isArray(bossState.userPets)
               ? (bossState.userPets as Array<Record<string, unknown>>).map((pet) => ({

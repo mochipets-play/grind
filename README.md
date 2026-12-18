@@ -94,3 +94,5 @@ GitHub Pages serves the root of `main` at `https://mochipets-ph.github.io/grind/
 MochiPoints are manually credited by an administrator; automatic top-ups and payment processing are not included.
 
 After applying `supabase/migrations/20261216050000_member_nicknames.sql`, run `supabase/migrations/20261218040000_restore_referral_codes_on_signup.sql`. It backfills missing referral codes and restores referral-code generation and attribution for new registrations.
+
+The weekly World Boss leaderboard replaces the earlier monthly display and the reset schedule below supersedes the earlier UTC-week descriptions. After the monthly leaderboard migrations, run `supabase/migrations/20261218050000_world_boss_weekly_leaderboard.sql`, then `supabase/migrations/20261218060000_world_boss_philippines_reset.sql`. Both the boss and leaderboard now reset Sunday at 12:00 AM Philippines time, and the leaderboard shows a live countdown. Redeploy `account-admin` after applying these migrations. Top-10 badges are visual rank tags only; weekly leaderboard reward payouts still need their reward details and distribution schedule defined.

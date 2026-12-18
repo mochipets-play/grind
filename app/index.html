@@ -615,7 +615,7 @@
           <h3 id="world-boss-title">World Boss</h3>
           <p class="pet-section-note">Team up across Mochipets! Send up to six active pets together to battle this week’s shared boss. Every living pet deals damage continuously; the boss may attack one random living pet or use Earthquake. Fainted pets can be revived with a Revive Pill. The top 3 damage dealers win 500, 250, and 100 MochiPoints, respectively, and each gets a guaranteed Mochi Boss Coin. Every other participant earns 50 MochiPoints and has a 1% chance to find a Mochi Boss Coin. First place also earns a guaranteed SSS Syringe.</p>
           <div class="world-boss-art">
-            <button id="world-boss-leaderboard-launcher" class="world-boss-leaderboard-launcher" type="button" aria-label="Open monthly World Boss leaderboard" title="Monthly leaderboard">
+            <button id="world-boss-leaderboard-launcher" class="world-boss-leaderboard-launcher" type="button" aria-label="Open weekly World Boss leaderboard" title="Weekly leaderboard">
               <span aria-hidden="true">⚑</span>
             </button>
             <img src="./pets/world-boss.svg" alt="The World Boss, a shadowy violet Mochipet devil surrounded by glowing purple aura." />
@@ -637,11 +637,12 @@
       </dialog>
 
       <dialog id="world-boss-leaderboard-dialog" class="world-boss-dialog world-boss-leaderboard-dialog" aria-labelledby="world-boss-leaderboard-title">
-        <button id="world-boss-leaderboard-dialog-close" class="withdrawal-dialog-close world-boss-dialog-close" type="button" aria-label="Close monthly leaderboard">×</button>
+        <button id="world-boss-leaderboard-dialog-close" class="withdrawal-dialog-close world-boss-dialog-close" type="button" aria-label="Close weekly leaderboard">×</button>
         <section class="gameplay-card world-boss-dialog-card" aria-labelledby="world-boss-leaderboard-title">
-          <h3 id="world-boss-leaderboard-title">Monthly damage ranking</h3>
-          <p class="pet-section-note">All members are ranked by damage dealt to the World Boss this month. Top 10 badges show the rank number in the matching pet rarity color: #1 Godly, #2 Mythical, #3 Epic, and #4-10 Common.</p>
-          <ol id="world-boss-leaderboard" class="world-boss-leaderboard" aria-label="All members ranked by monthly World Boss damage"></ol>
+          <h3 id="world-boss-leaderboard-title">Weekly damage ranking</h3>
+          <p class="pet-section-note">Weekly rankings reset Sunday at 12:00 AM Philippines time. Top 10 badges show the rank number in the matching pet rarity color: #1 Godly, #2 Mythical, #3 Epic, and #4-10 Common.</p>
+          <p id="world-boss-leaderboard-reset-timer" class="pet-section-note" aria-live="off">Boss and leaderboard reset Sunday at 12:00 AM PHT.</p>
+          <ol id="world-boss-leaderboard" class="world-boss-leaderboard" aria-label="All members ranked by weekly World Boss damage"></ol>
         </section>
       </dialog>
 
