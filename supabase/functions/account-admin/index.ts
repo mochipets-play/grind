@@ -800,8 +800,26 @@ Deno.serve(async (request) => {
           if ((participantPage?.length ?? 0) < participantPageSize) break;
         }
 
+        const now = new Date();
+        const leaderboardMonth =
+          `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-01`;
+        const { data: monthlyScores, error: monthlyScoresError } = await adminClient
+          .from("world_boss_monthly_scores")
+          .select("profile_id, total_damage")
+          .eq("month_start", leaderboardMonth)
+          .order("total_damage", { ascending: false })
+          .order("profile_id")
+          .limit(10);
+        if (monthlyScoresError) {
+          console.error("World Boss monthly leaderboard lookup failed", monthlyScoresError.code);
+          return respond(500, { error: "Could not load the monthly World Boss leaderboard." }, origin);
+        }
+
         const nicknameByProfileId = new Map<string, string | null>();
-        const participantIds = [...new Set(participants.map((participant) => participant.profile_id))];
+        const participantIds = [...new Set([
+          ...participants.map((participant) => participant.profile_id),
+          ...(monthlyScores ?? []).map((score) => score.profile_id),
+        ])];
         const profilePageSize = 100;
         for (let offset = 0; offset < participantIds.length; offset += profilePageSize) {
           const { data: profiles, error: profilesError } = await adminClient
@@ -819,25 +837,15 @@ Deno.serve(async (request) => {
         const fightingByPetId = new Map(
           participants.map((participant) => [participant.owned_pet_id, participant.is_fighting]),
         );
-        const damageByMember = new Map<string, number>();
-        for (const participant of participants) {
-          damageByMember.set(
-            participant.profile_id,
-            (damageByMember.get(participant.profile_id) ?? 0) + participant.total_damage,
-          );
-        }
-        const leaderboard = [...damageByMember.entries()]
-          .sort(([firstProfileId, firstDamage], [secondProfileId, secondDamage]) =>
-            secondDamage - firstDamage || firstProfileId.localeCompare(secondProfileId)
-          )
-          .map(([profileId, damage]) => ({
-            nickname: nicknameByProfileId.get(profileId) ?? "Mochipets member",
-            damage,
-          }));
+        const leaderboard = (monthlyScores ?? []).map((score) => ({
+          nickname: nicknameByProfileId.get(score.profile_id) ?? "Mochipets member",
+          damage: Number(score.total_damage) || 0,
+        }));
         return respond(
           200,
           {
             ...bossState,
+            leaderboardMonth,
             nickname: nicknameByProfileId.get(user.userId) ?? null,
             userPets: Array.isArray(bossState.userPets)
               ? (bossState.userPets as Array<Record<string, unknown>>).map((pet) => ({

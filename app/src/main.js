@@ -169,6 +169,7 @@ const worldBossStatus = document.querySelector("#world-boss-status");
 const worldBossAnnouncement = document.querySelector("#world-boss-announcement");
 const worldBossHealthBar = document.querySelector("#world-boss-health-bar");
 const worldBossPetStats = document.querySelector("#world-boss-pet-stats");
+const worldBossLeaderboardTitle = document.querySelector("#world-boss-leaderboard-title");
 const worldBossLeaderboard = document.querySelector("#world-boss-leaderboard");
 const worldBossOwnedPets = document.querySelector("#world-boss-owned-pets");
 const incubationStatus = document.querySelector("#incubation-status");
@@ -2583,6 +2584,14 @@ function renderWorldBoss() {
     worldBossOwnedPets.append(empty);
   }
 
+  const leaderboardMonth = new Date(`${state.leaderboardMonth}T00:00:00Z`);
+  worldBossLeaderboardTitle.textContent = Number.isNaN(leaderboardMonth.getTime())
+    ? "Monthly damage · Top 10"
+    : `${leaderboardMonth.toLocaleDateString(undefined, {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC",
+      })} damage · Top 10`;
   worldBossLeaderboard.replaceChildren();
   for (const contributor of state.leaderboard ?? []) {
     const row = document.createElement("li");
@@ -2595,7 +2604,7 @@ function renderWorldBoss() {
   }
   if (!state.leaderboard?.length) {
     const empty = document.createElement("li");
-    empty.textContent = "No challengers yet.";
+    empty.textContent = "No World Boss damage recorded this month yet.";
     worldBossLeaderboard.append(empty);
   }
   scheduleWorldBossRefresh();
