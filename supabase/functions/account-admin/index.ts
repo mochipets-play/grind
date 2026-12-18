@@ -843,6 +843,11 @@ Deno.serve(async (request) => {
         const fightingByPetId = new Map(
           participants.map((participant) => [participant.owned_pet_id, participant.is_fighting]),
         );
+        const allParticipants = participants.map((participant) => ({
+          nickname: nicknameByProfileId.get(participant.profile_id) ?? "Mochipets member",
+          petName: participant.pet_name,
+          damage: participant.total_damage,
+        }));
         const leaderboard = monthlyScores.map((score) => ({
           nickname: nicknameByProfileId.get(score.profile_id) ?? "Mochipets member",
           damage: Number(score.total_damage) || 0,
@@ -859,6 +864,7 @@ Deno.serve(async (request) => {
                   fighting: fightingByPetId.get(String(pet.ownedPetId)) ?? false,
                 }))
               : [],
+            participants: allParticipants,
             leaderboard,
           },
           origin,

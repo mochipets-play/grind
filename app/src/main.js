@@ -14,6 +14,9 @@ const accountView = document.querySelector("#account-view");
 const worldBossLauncher = document.querySelector("#world-boss-launcher");
 const worldBossDialog = document.querySelector("#world-boss-dialog");
 const worldBossDialogClose = document.querySelector("#world-boss-dialog-close");
+const worldBossLeaderboardLauncher = document.querySelector("#world-boss-leaderboard-launcher");
+const worldBossLeaderboardDialog = document.querySelector("#world-boss-leaderboard-dialog");
+const worldBossLeaderboardDialogClose = document.querySelector("#world-boss-leaderboard-dialog-close");
 const petInfoDialog = document.querySelector("#pet-info-dialog");
 const petInfoDialogClose = document.querySelector("#pet-info-dialog-close");
 const petInfoImage = document.querySelector("#pet-info-image");
@@ -171,7 +174,9 @@ const worldBossHealthBar = document.querySelector("#world-boss-health-bar");
 const worldBossPetStats = document.querySelector("#world-boss-pet-stats");
 const worldBossLeaderboardTitle = document.querySelector("#world-boss-leaderboard-title");
 const worldBossLeaderboard = document.querySelector("#world-boss-leaderboard");
+const worldBossParticipants = document.querySelector("#world-boss-participants");
 const worldBossOwnedPets = document.querySelector("#world-boss-owned-pets");
+const worldBossParticipantCount = document.querySelector("#world-boss-participant-count");
 const incubationStatus = document.querySelector("#incubation-status");
 const hatchEggButton = document.querySelector("#hatch-egg-button");
 const craftingRecipes = document.querySelector("#crafting-recipes");
@@ -267,6 +272,13 @@ worldBossLauncher.addEventListener("click", () => {
 worldBossDialogClose.addEventListener("click", () => worldBossDialog.close());
 worldBossDialog.addEventListener("click", (event) => {
   if (event.target === worldBossDialog) worldBossDialog.close();
+});
+worldBossLeaderboardLauncher.addEventListener("click", () => {
+  if (!worldBossLeaderboardDialog.open) worldBossLeaderboardDialog.showModal();
+});
+worldBossLeaderboardDialogClose.addEventListener("click", () => worldBossLeaderboardDialog.close());
+worldBossLeaderboardDialog.addEventListener("click", (event) => {
+  if (event.target === worldBossLeaderboardDialog) worldBossLeaderboardDialog.close();
 });
 worldBossDialog.addEventListener("close", () => {
   if (worldBossPollTimer !== null) {
@@ -528,6 +540,7 @@ function renderSignedOut() {
   activeIncubation = null;
   equippedDecor = [];
   worldBossState = null;
+  if (worldBossLeaderboardDialog.open) worldBossLeaderboardDialog.close();
   selectedWorldBossPetIds.clear();
   worldBossSelectionWeek = null;
   worldBossSelectionInitialized = false;
@@ -2582,6 +2595,24 @@ function renderWorldBoss() {
     const empty = document.createElement("li");
     empty.textContent = "You have not sent a pet to this raid yet.";
     worldBossOwnedPets.append(empty);
+  }
+
+  const participants = Array.isArray(state.participants) ? state.participants : [];
+  worldBossParticipantCount.textContent = String(participants.length);
+  worldBossParticipants.replaceChildren();
+  for (const participant of participants) {
+    const row = document.createElement("li");
+    const raider = document.createElement("span");
+    raider.textContent = `${participant.nickname}'s ${participant.petName}`;
+    const damage = document.createElement("strong");
+    damage.textContent = `${Number(participant.damage).toLocaleString()} dmg`;
+    row.append(raider, damage);
+    worldBossParticipants.append(row);
+  }
+  if (!participants.length) {
+    const empty = document.createElement("li");
+    empty.textContent = "No challengers yet.";
+    worldBossParticipants.append(empty);
   }
 
   const leaderboardMonth = new Date(`${state.leaderboardMonth}T00:00:00Z`);
