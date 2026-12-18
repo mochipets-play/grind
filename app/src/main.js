@@ -151,11 +151,14 @@ const referralStatus = document.querySelector("#referral-status");
 const inventoryStatus = document.querySelector("#inventory-status");
 const inventoryList = document.querySelector("#inventory-list");
 const inventoryItemCount = document.querySelector("#inventory-item-count");
+const inventoryPanel = document.querySelector("#inventory-panel");
+const inventoryDetails = document.querySelector("#inventory-details");
 const inventoryCategoryButtons = Array.from(document.querySelectorAll(".inventory-category"));
 const inventorySelectedName = document.querySelector("#inventory-selected-name");
 const inventorySelectedDescription = document.querySelector("#inventory-selected-description");
 const inventoryUseButton = document.querySelector("#inventory-use");
 const inventoryDeleteButton = document.querySelector("#inventory-delete");
+const inventoryDetailsClose = document.querySelector("#inventory-details-close");
 const inventoryUseQuantityOption = document.querySelector("#inventory-use-quantity-option");
 const inventoryUseQuantity = document.querySelector("#inventory-use-quantity");
 const carePetOption = document.querySelector("#care-pet-option");
@@ -234,7 +237,11 @@ for (const tab of adminSectionTabs) {
   });
 }
 inventoryUseButton.addEventListener("click", () => void useSelectedInventoryItem());
-inventoryUseQuantity.addEventListener("input", updateInventoryUseAvailability);
+inventoryUseQuantity.addEventListener("input", syncInventoryUseQuantity);
+inventoryDetailsClose.addEventListener("click", () => {
+  selectedInventoryItemType = null;
+  renderInventory();
+});
 carePetTarget.addEventListener("change", syncInventoryUseQuantity);
 itemPetTarget.addEventListener("change", syncInventoryUseQuantity);
 inventoryDeleteButton.addEventListener("click", () => void deleteInventoryItem());
@@ -323,6 +330,7 @@ let supportConversationRequestId = 0;
 let adminSupportThreadRequestId = 0;
 let inventoryItems = [];
 let selectedInventoryItemType = null;
+let inventoryActionInProgress = false;
 let inventoryCategory = "all";
 let ownedPetCache = [];
 let activeExpedition = null;
@@ -1350,9 +1358,6 @@ function renderInventory() {
   ) {
     selectedInventoryItemType = null;
   }
-  if (!selectedInventoryItemType && visibleItems.length) {
-    selectedInventoryItemType = visibleItems[0].item_type;
-  }
 
   inventoryItemCount.textContent = `${inventoryItems.reduce((sum, item) => sum + item.quantity, 0)} items`;
   inventoryList.replaceChildren();
@@ -1360,6 +1365,7 @@ function renderInventory() {
     const tile = document.createElement("button");
     tile.type = "button";
     tile.className = "inventory-card";
+    tile.disabled = inventoryActionInProgress;
     tile.classList.toggle("is-selected", item.item_type === selectedInventoryItemType);
     tile.setAttribute("aria-pressed", String(item.item_type === selectedInventoryItemType));
     tile.setAttribute("aria-label", `${item.name}, quantity ${item.quantity}`);
@@ -1397,6 +1403,8 @@ function renderInventory() {
   }
 
   const selectedItem = visibleItems.find((item) => item.item_type === selectedInventoryItemType);
+  inventoryPanel.classList.toggle("has-item-actions", Boolean(selectedItem));
+  inventoryDetails.hidden = !selectedItem;
   inventorySelectedName.textContent = selectedItem?.name ?? "Select an item";
   inventorySelectedDescription.textContent = itemDescriptionForInventoryItem(selectedItem);
   const itemType = selectedItem?.item_type;
@@ -1461,16 +1469,18 @@ function renderInventory() {
   populateCarePetOptions();
   populateBoostPetOptions();
   populateItemPetOptions(itemType);
-  const maxUseQuantity = selectedItem ? getInventoryUseMaxQuantity(selectedItem) : 0;
-  inventoryUseQuantityOption.hidden = !isUsable;
-  inventoryUseQuantity.max = String(Math.max(1, maxUseQuantity));
+  const maxQuantity = selectedItem?.quantity ?? 0;
+  inventoryUseQuantityOption.hidden = !selectedItem;
+  inventoryUseQuantity.max = String(Math.max(1, maxQuantity));
+  inventoryUseQuantity.disabled = inventoryActionInProgress;
+  inventoryDetailsClose.disabled = inventoryActionInProgress;
   const requestedUseQuantity = Number(inventoryUseQuantity.value);
   if (!Number.isSafeInteger(requestedUseQuantity) || requestedUseQuantity < 1) {
     inventoryUseQuantity.value = "1";
-  } else if (requestedUseQuantity > maxUseQuantity && maxUseQuantity > 0) {
-    inventoryUseQuantity.value = String(maxUseQuantity);
+  } else if (requestedUseQuantity > maxQuantity && maxQuantity > 0) {
+    inventoryUseQuantity.value = String(maxQuantity);
   }
-  inventoryUseButton.textContent = isEgg
+  const useLabel = isEgg
     ? "Start incubation"
     : isGiftBox
       ? isWorldBossRewardBox
@@ -1503,12 +1513,14 @@ function renderInventory() {
           : isDecorItem
             ? "Equip at home"
             : "Use";
+  inventoryUseButton.textContent = useLabel;
+  updateInventoryActionLabels();
   updateInventoryUseAvailability();
-  inventoryDeleteButton.disabled = !selectedItem;
   for (const button of inventoryCategoryButtons) {
     const isActive = button.dataset.inventoryCategory === inventoryCategory;
     button.classList.toggle("is-active", isActive);
     button.setAttribute("aria-pressed", String(isActive));
+    button.disabled = inventoryActionInProgress;
   }
   updateShopPurchaseAvailability();
 }
@@ -1580,20 +1592,31 @@ function getInventoryUseMaxQuantity(item) {
 
 function syncInventoryUseQuantity() {
   const selectedItem = inventoryItems.find((item) => item.item_type === selectedInventoryItemType);
-  const maxQuantity = selectedItem ? getInventoryUseMaxQuantity(selectedItem) : 0;
+  const maxQuantity = selectedItem?.quantity ?? 0;
   inventoryUseQuantity.max = String(Math.max(1, maxQuantity));
   const quantity = Number(inventoryUseQuantity.value);
-  if (quantity > maxQuantity && maxQuantity > 0) {
+  if (Number.isSafeInteger(quantity) && quantity > maxQuantity && maxQuantity > 0) {
     inventoryUseQuantity.value = String(maxQuantity);
   }
+  updateInventoryActionLabels();
   updateInventoryUseAvailability();
+}
+
+function updateInventoryActionLabels() {
+  const quantity = Number(inventoryUseQuantity.value);
+  const useLabel = inventoryUseButton.textContent.replace(/ ×\d+$/, "");
+  inventoryUseButton.textContent = quantity > 1 ? `${useLabel} ×${quantity}` : useLabel;
+  inventoryDeleteButton.textContent = quantity > 1 ? `Delete ×${quantity}` : "Delete";
 }
 
 function updateInventoryUseAvailability() {
   const selectedItem = inventoryItems.find((item) => item.item_type === selectedInventoryItemType);
   const itemType = selectedItem?.item_type;
-  const maxQuantity = selectedItem ? getInventoryUseMaxQuantity(selectedItem) : 0;
+  const maxUseQuantity = selectedItem ? getInventoryUseMaxQuantity(selectedItem) : 0;
+  const maxQuantity = selectedItem?.quantity ?? 0;
   const quantity = Number(inventoryUseQuantity.value);
+  const quantityIsValid =
+    Number.isSafeInteger(quantity) && quantity >= 1 && quantity <= maxQuantity;
   const hasIncubator = inventoryItems.some((item) =>
     ["basic_incubator", "cozy_incubator", "advanced_incubator"].includes(item.item_type)
   );
@@ -1610,11 +1633,11 @@ function updateInventoryUseAvailability() {
     "forbidden_pill",
   ]);
   inventoryUseButton.disabled =
+    inventoryActionInProgress ||
     !selectedItem ||
-    maxQuantity < 1 ||
-    !Number.isSafeInteger(quantity) ||
-    quantity < 1 ||
-    quantity > maxQuantity ||
+    maxUseQuantity < 1 ||
+    !quantityIsValid ||
+    quantity > maxUseQuantity ||
     (itemType === "common_egg" && !hasIncubator) ||
     (itemType?.startsWith("syringe_") &&
       !inventoryItems.some((item) => item.item_type === "common_egg")) ||
@@ -1622,6 +1645,8 @@ function updateInventoryUseAvailability() {
     ((itemType === "mochi_treat" || itemType === "grooming_brush") &&
       (!hasCarePet || !carePetTarget.value)) ||
     (combatItems.has(itemType) && !itemPetTarget.value);
+  inventoryDeleteButton.disabled =
+    inventoryActionInProgress || !selectedItem || !quantityIsValid;
 }
 
 function populateCarePetOptions() {
@@ -1871,7 +1896,7 @@ function getGuideSteps() {
       },
       {
         title: "Inventory",
-        description: "Use the category buttons to find boxes, materials, care items, eggs, incubators, and more. Select an item to read its details, then use it or delete it when those actions are available.",
+        description: "Use the category buttons to find items. Select a stack to open its action bar, choose a quantity, then use or delete that many items.",
         target: "#inventory-title",
         accountTab: "inventory",
       },
@@ -3224,7 +3249,8 @@ async function useSelectedInventoryItem() {
   const confirmation = getInventoryUseConfirmation(item, quantity, petName);
   if (confirmation && !window.confirm(confirmation)) return;
 
-  inventoryUseButton.disabled = true;
+  inventoryActionInProgress = true;
+  renderInventory();
   let usedQuantity = 0;
   let coinWins = 0;
   let lastResult = null;
@@ -3266,8 +3292,9 @@ async function useSelectedInventoryItem() {
   } catch (error) {
     refreshError = error;
   }
+  let completionMessage;
   if (useError) {
-    inventoryStatus.textContent = usedQuantity > 0
+    completionMessage = usedQuantity > 0
       ? `Used ${usedQuantity} of ${quantity} ${item.name}. ${useError.message}${refreshError ? ` Inventory refresh failed: ${refreshError.message}` : ""}`
       : useError.message;
   } else {
@@ -3278,12 +3305,14 @@ async function useSelectedInventoryItem() {
       lastResult,
       refreshed,
     );
-    inventoryStatus.textContent = refreshError
+    completionMessage = refreshError
       ? `${resultMessage} Inventory refresh failed: ${refreshError.message}`
       : resultMessage;
   }
+  inventoryActionInProgress = false;
   inventoryUseQuantity.value = "1";
   renderInventory();
+  inventoryStatus.textContent = completionMessage;
 }
 
 function getInventoryUseConfirmation(item, quantity, petName) {
@@ -3414,24 +3443,53 @@ function getInventoryUseResult(item, quantity, coinWins, lastResult, refreshed) 
 async function deleteInventoryItem(button = inventoryDeleteButton) {
   const item = inventoryItems.find((entry) => entry.item_type === selectedInventoryItemType);
   if (!item || button.disabled) return;
-  if (!window.confirm(`Delete one ${item.name}? The rest of the stack will stay in your bag.`)) return;
+  const quantity = Number(inventoryUseQuantity.value);
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > item.quantity) return;
+  const itemCount = `${quantity} ${item.name}${quantity === 1 ? "" : "s"}`;
+  if (!window.confirm(`Delete ${itemCount} from your inventory? This cannot be undone.`)) return;
 
-  button.disabled = true;
-  inventoryUseButton.disabled = true;
-  inventoryStatus.textContent = `Deleting one ${item.name}…`;
-  try {
-    await invokeAccountAdmin({
-      action: "delete_inventory_item",
-      itemType: item.item_type,
-    });
-    const inventoryLoaded = await loadInventory();
+  inventoryActionInProgress = true;
+  renderInventory();
+  let deletedQuantity = 0;
+  let deleteError = null;
+  const batchSize = 3;
+  for (let index = 0; index < quantity; index += batchSize) {
+    inventoryStatus.textContent = `Deleting ${item.name} (${deletedQuantity}/${quantity})…`;
+    button.textContent = `Deleting ${deletedQuantity}/${quantity}…`;
+    const batchLength = Math.min(batchSize, quantity - index);
+    const results = await Promise.allSettled(
+      Array.from({ length: batchLength }, () =>
+        invokeAccountAdmin({
+          action: "delete_inventory_item",
+          itemType: item.item_type,
+        })
+      ),
+    );
+    for (const result of results) {
+      if (result.status === "fulfilled") {
+        deletedQuantity += 1;
+      } else {
+        deleteError ??= result.reason instanceof Error
+          ? result.reason
+          : new Error(String(result.reason));
+      }
+    }
+    if (deleteError) break;
+  }
+
+  const inventoryLoaded = await loadInventory();
+  inventoryActionInProgress = false;
+  inventoryUseQuantity.value = "1";
+  renderInventory();
+  const deletedItemCount = `${deletedQuantity} ${item.name}${deletedQuantity === 1 ? "" : "s"}`;
+  if (deleteError) {
+    inventoryStatus.textContent = deletedQuantity > 0
+      ? `Deleted ${deletedItemCount} of ${itemCount}. ${deleteError.message}`
+      : deleteError.message;
+  } else {
     inventoryStatus.textContent = inventoryLoaded
-      ? `One ${item.name} deleted.`
-      : "Item deleted, but inventory could not refresh. Reload to check.";
-  } catch (error) {
-    inventoryStatus.textContent = error.message;
-    button.disabled = false;
-    inventoryUseButton.disabled = false;
+      ? `Deleted ${deletedItemCount}.`
+      : `Deleted ${deletedItemCount}, but inventory could not refresh. Reload to check.`;
   }
 }
 

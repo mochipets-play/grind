@@ -269,7 +269,7 @@
                   </div>
                   <span id="inventory-item-count" class="inventory-item-count">0 items</span>
                 </div>
-                <section id="inventory-details" class="inventory-details" aria-live="polite" aria-label="Selected item details">
+                <section id="inventory-details" class="inventory-details" aria-live="polite" aria-label="Selected item actions" hidden>
                   <div class="inventory-details-copy">
                     <p class="inventory-details-eyebrow">ITEM DETAILS</p>
                     <h4 id="inventory-selected-name">Select an item</h4>
@@ -277,8 +277,8 @@
                     <p id="inventory-status" class="inventory-details-status" role="status" aria-live="polite">Loading inventory…</p>
                   </div>
                   <div class="inventory-item-options">
-                    <label id="inventory-use-quantity-option" hidden>Quantity to use
-                      <input id="inventory-use-quantity" class="member-points-input" type="number" min="1" max="1" value="1" step="1" inputmode="numeric" aria-label="Quantity of selected item to use" />
+                    <label id="inventory-use-quantity-option" hidden>Quantity
+                      <input id="inventory-use-quantity" class="member-points-input" type="number" min="1" max="1" value="1" step="1" inputmode="numeric" aria-label="Quantity of selected item to use or delete" />
                     </label>
                     <label id="care-pet-option" hidden>Care for
                       <select id="care-pet-target" class="member-points-input" aria-label="Pet to care for"></select>
@@ -300,6 +300,7 @@
                   <div class="inventory-actions">
                     <button id="inventory-use" class="inventory-action inventory-action--use" type="button" disabled hidden>Use</button>
                     <button id="inventory-delete" class="inventory-action inventory-action--delete" type="button" disabled>Delete</button>
+                    <button id="inventory-details-close" class="inventory-action inventory-action--close" type="button">Close</button>
                   </div>
                 </section>
                 <div class="inventory-layout">
