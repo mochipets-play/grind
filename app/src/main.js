@@ -398,6 +398,10 @@ const craftingRecipeDefinitions = [
 const adminGrantableItems = [
   ["referred_common_gift_box", "Referred Gift Box"],
   ["welcome_gift_box", "Welcome Gift Box"],
+  ["world_boss_godly_box", "Godly Box"],
+  ["world_boss_mythical_box", "Mythical Box"],
+  ["world_boss_epic_box", "Epic Box"],
+  ["world_boss_ticket", "World Boss Ticket"],
   ["egg_shell", "Egg Shell"],
   ["soft_leaf", "Soft Leaf"],
   ["cotton_boll", "Cotton Boll"],

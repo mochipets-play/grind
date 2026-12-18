@@ -1892,6 +1892,10 @@ Deno.serve(async (request) => {
       const grantableItems = new Set([
         "referred_common_gift_box",
         "welcome_gift_box",
+        "world_boss_godly_box",
+        "world_boss_mythical_box",
+        "world_boss_epic_box",
+        "world_boss_ticket",
         "egg_shell",
         "soft_leaf",
         "cotton_boll",
