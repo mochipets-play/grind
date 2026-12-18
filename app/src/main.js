@@ -345,6 +345,7 @@ const gameItemDefinitions = {
   world_boss_godly_box: { category: "boxes", glyph: "🎁" },
   world_boss_mythical_box: { category: "boxes", glyph: "🎁" },
   world_boss_epic_box: { category: "boxes", glyph: "🎁" },
+  world_boss_consolation_box: { category: "boxes", glyph: "🎁" },
   world_boss_ticket: { category: "special", glyph: "🎟️" },
   mochi_boss_coin: { category: "special", glyph: "🪙" },
   revive_pill: { category: "special", glyph: "💊" },
@@ -401,6 +402,7 @@ const adminGrantableItems = [
   ["world_boss_godly_box", "Godly Box"],
   ["world_boss_mythical_box", "Mythical Box"],
   ["world_boss_epic_box", "Epic Box"],
+  ["world_boss_consolation_box", "Consolation Box"],
   ["world_boss_ticket", "World Boss Ticket"],
   ["egg_shell", "Egg Shell"],
   ["soft_leaf", "Soft Leaf"],
@@ -1421,6 +1423,7 @@ function renderInventory() {
     "world_boss_godly_box",
     "world_boss_mythical_box",
     "world_boss_epic_box",
+    "world_boss_consolation_box",
   ].includes(itemType);
   const isGiftBox = itemType === "welcome_gift_box" ||
     itemType === "referred_common_gift_box" || isWorldBossRewardBox;
@@ -1519,6 +1522,9 @@ function itemDescriptionForInventoryItem(item) {
   }
   if (item.item_type === "world_boss_epic_box") {
     return "Open for 1 Mochi Boss Coin, 1 Common Egg, and 1 A Syringe.";
+  }
+  if (item.item_type === "world_boss_consolation_box") {
+    return "Open for 100 MochiPoints, 2 Common Eggs, 1 B Syringe, 1 C Syringe, and 1 World Boss Ticket.";
   }
   if (item.item_type === "world_boss_ticket") {
     return "Use for a 1% chance to receive a Mochi Boss Coin. The ticket is consumed either way.";
@@ -3392,7 +3398,9 @@ async function useWorldBossRewardBox(item, button = inventoryUseButton) {
     ? "1 Mochi Boss Coin, 1 Common Egg, and 1 SSS Syringe"
     : item.item_type === "world_boss_mythical_box"
       ? "1 Mochi Boss Coin, 1 Common Egg, and 1 S Syringe"
-      : "1 Mochi Boss Coin, 1 Common Egg, and 1 A Syringe";
+      : item.item_type === "world_boss_epic_box"
+        ? "1 Mochi Boss Coin, 1 Common Egg, and 1 A Syringe"
+        : "100 MochiPoints, 2 Common Eggs, 1 B Syringe, 1 C Syringe, and 1 World Boss Ticket";
   if (!window.confirm(`Open your ${item.name} for ${contents}?`)) return;
 
   button.disabled = true;
@@ -3404,7 +3412,9 @@ async function useWorldBossRewardBox(item, button = inventoryUseButton) {
     });
     const inventoryLoaded = await loadInventory();
     inventoryStatus.textContent = inventoryLoaded
-      ? `${result.boxName} opened! You received 1 Mochi Boss Coin, 1 Common Egg, and 1 ${result.syringe === "syringe_sss" ? "SSS" : result.syringe === "syringe_s" ? "S" : "A"} Syringe.`
+      ? result.boxType === "world_boss_consolation_box"
+        ? `${result.boxName} opened! You received 100 MochiPoints, 2 Common Eggs, 1 B Syringe, 1 C Syringe, and 1 World Boss Ticket.`
+        : `${result.boxName} opened! You received 1 Mochi Boss Coin, 1 Common Egg, and 1 ${result.syringe === "syringe_sss" ? "SSS" : result.syringe === "syringe_s" ? "S" : "A"} Syringe.`
       : `${result.boxName} opened, but inventory could not refresh. Reload to check your items.`;
   } catch (error) {
     inventoryStatus.textContent = error.message;

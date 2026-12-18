@@ -737,6 +737,7 @@ Deno.serve(async (request) => {
             "world_boss_godly_box",
             "world_boss_mythical_box",
             "world_boss_epic_box",
+            "world_boss_consolation_box",
           ].includes(boxType)
         ) {
           return respond(400, { error: "Choose a valid World Boss reward box." }, origin);
@@ -1895,6 +1896,7 @@ Deno.serve(async (request) => {
         "world_boss_godly_box",
         "world_boss_mythical_box",
         "world_boss_epic_box",
+        "world_boss_consolation_box",
         "world_boss_ticket",
         "egg_shell",
         "soft_leaf",
