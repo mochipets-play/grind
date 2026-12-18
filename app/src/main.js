@@ -156,6 +156,8 @@ const inventorySelectedName = document.querySelector("#inventory-selected-name")
 const inventorySelectedDescription = document.querySelector("#inventory-selected-description");
 const inventoryUseButton = document.querySelector("#inventory-use");
 const inventoryDeleteButton = document.querySelector("#inventory-delete");
+const inventoryUseQuantityOption = document.querySelector("#inventory-use-quantity-option");
+const inventoryUseQuantity = document.querySelector("#inventory-use-quantity");
 const carePetOption = document.querySelector("#care-pet-option");
 const carePetTarget = document.querySelector("#care-pet-target");
 const boostPetOption = document.querySelector("#boost-pet-option");
@@ -232,6 +234,9 @@ for (const tab of adminSectionTabs) {
   });
 }
 inventoryUseButton.addEventListener("click", () => void useSelectedInventoryItem());
+inventoryUseQuantity.addEventListener("input", updateInventoryUseAvailability);
+carePetTarget.addEventListener("change", syncInventoryUseQuantity);
+itemPetTarget.addEventListener("change", syncInventoryUseQuantity);
 inventoryDeleteButton.addEventListener("click", () => void deleteInventoryItem());
 expeditionAction.addEventListener("click", () => void handleExpeditionAction());
 worldBossAction.addEventListener("click", () => void joinWorldBoss());
@@ -1384,6 +1389,7 @@ function renderInventory() {
     name.textContent = item.name;
     tile.append(art, quantity, name);
     tile.addEventListener("click", () => {
+      if (item.item_type !== selectedInventoryItemType) inventoryUseQuantity.value = "1";
       selectedInventoryItemType = item.item_type;
       renderInventory();
     });
@@ -1454,7 +1460,16 @@ function renderInventory() {
   }
   populateCarePetOptions();
   populateBoostPetOptions();
-  const itemTargetPets = populateItemPetOptions(itemType);
+  populateItemPetOptions(itemType);
+  const maxUseQuantity = selectedItem ? getInventoryUseMaxQuantity(selectedItem) : 0;
+  inventoryUseQuantityOption.hidden = !isUsable;
+  inventoryUseQuantity.max = String(Math.max(1, maxUseQuantity));
+  const requestedUseQuantity = Number(inventoryUseQuantity.value);
+  if (!Number.isSafeInteger(requestedUseQuantity) || requestedUseQuantity < 1) {
+    inventoryUseQuantity.value = "1";
+  } else if (requestedUseQuantity > maxUseQuantity && maxUseQuantity > 0) {
+    inventoryUseQuantity.value = String(maxUseQuantity);
+  }
   inventoryUseButton.textContent = isEgg
     ? "Start incubation"
     : isGiftBox
@@ -1488,15 +1503,7 @@ function renderInventory() {
           : isDecorItem
             ? "Equip at home"
             : "Use";
-  inventoryUseButton.disabled =
-    !selectedItem ||
-    (isEgg && !inventoryItems.some((item) =>
-      ["basic_incubator", "cozy_incubator", "advanced_incubator"].includes(item.item_type)
-    )) ||
-    (isSyringe && !inventoryItems.some((item) => item.item_type === "common_egg")) ||
-    (isMochiBun && !ownedPetCache.some((pet) => pet.is_active)) ||
-    (isCareItem && !ownedPetCache.some((pet) => Number(pet.affection ?? 0) < 100)) ||
-    (isCombatItem && itemTargetPets.length === 0);
+  updateInventoryUseAvailability();
   inventoryDeleteButton.disabled = !selectedItem;
   for (const button of inventoryCategoryButtons) {
     const isActive = button.dataset.inventoryCategory === inventoryCategory;
@@ -1548,6 +1555,73 @@ function itemDescriptionForInventoryItem(item) {
     return `Immediately adds ${item.item_type === "mochi_candy" ? "1" : "2"} level${item.item_type === "mochi_candy" ? "" : "s"} to one pet, up to level 50.`;
   }
   return item.description;
+}
+
+function getInventoryUseMaxQuantity(item) {
+  const type = item.item_type;
+  if (type === "common_egg" || type.startsWith("decor_")) return 1;
+  if (type.startsWith("syringe_")) {
+    return Math.min(
+      item.quantity,
+      inventoryItems.find((entry) => entry.item_type === "common_egg")?.quantity ?? 0,
+    );
+  }
+  if (type === "mochi_treat" || type === "grooming_brush") {
+    const pet = ownedPetCache.find((entry) => entry.id === carePetTarget.value);
+    if (!pet) return 0;
+    const affectionPerUse = type === "mochi_treat" ? 5 : 10;
+    return Math.min(
+      item.quantity,
+      Math.floor((100 - Number(pet.affection ?? 0)) / affectionPerUse),
+    );
+  }
+  return item.quantity;
+}
+
+function syncInventoryUseQuantity() {
+  const selectedItem = inventoryItems.find((item) => item.item_type === selectedInventoryItemType);
+  const maxQuantity = selectedItem ? getInventoryUseMaxQuantity(selectedItem) : 0;
+  inventoryUseQuantity.max = String(Math.max(1, maxQuantity));
+  const quantity = Number(inventoryUseQuantity.value);
+  if (quantity > maxQuantity && maxQuantity > 0) {
+    inventoryUseQuantity.value = String(maxQuantity);
+  }
+  updateInventoryUseAvailability();
+}
+
+function updateInventoryUseAvailability() {
+  const selectedItem = inventoryItems.find((item) => item.item_type === selectedInventoryItemType);
+  const itemType = selectedItem?.item_type;
+  const maxQuantity = selectedItem ? getInventoryUseMaxQuantity(selectedItem) : 0;
+  const quantity = Number(inventoryUseQuantity.value);
+  const hasIncubator = inventoryItems.some((item) =>
+    ["basic_incubator", "cozy_incubator", "advanced_incubator"].includes(item.item_type)
+  );
+  const hasActivePet = ownedPetCache.some((pet) => pet.is_active);
+  const hasCarePet = ownedPetCache.some((pet) => Number(pet.affection ?? 0) < 100);
+  const combatItems = new Set([
+    "potion",
+    "max_potion",
+    "mochi_candy",
+    "mochi_large_candy",
+    "damage_juice",
+    "strengthening_juice",
+    "hp_juice",
+    "forbidden_pill",
+  ]);
+  inventoryUseButton.disabled =
+    !selectedItem ||
+    maxQuantity < 1 ||
+    !Number.isSafeInteger(quantity) ||
+    quantity < 1 ||
+    quantity > maxQuantity ||
+    (itemType === "common_egg" && !hasIncubator) ||
+    (itemType?.startsWith("syringe_") &&
+      !inventoryItems.some((item) => item.item_type === "common_egg")) ||
+    (itemType === "mochi_bun" && (!hasActivePet || !boostPetTarget.value)) ||
+    ((itemType === "mochi_treat" || itemType === "grooming_brush") &&
+      (!hasCarePet || !carePetTarget.value)) ||
+    (combatItems.has(itemType) && !itemPetTarget.value);
 }
 
 function populateCarePetOptions() {
@@ -3113,22 +3187,6 @@ async function handleExpeditionAction() {
   }
 }
 
-async function startEggIncubation() {
-  if (!window.confirm("Use one Common Egg and the selected incubator?")) return;
-  inventoryUseButton.disabled = true;
-  try {
-    const result = await invokeAccountAdmin({
-      action: "start_incubation",
-      incubatorType: incubatorChoice.value,
-    });
-    await Promise.all([loadInventory(), loadGameFeatures()]);
-    inventoryStatus.textContent = `Incubation started. Your egg will be ready ${new Date(result.completesAt).toLocaleString()}.`;
-  } catch (error) {
-    inventoryStatus.textContent = error.message;
-    renderInventory();
-  }
-}
-
 async function hatchIncubatedEgg() {
   if (!activeIncubation || hatchEggButton.disabled) return;
   hatchEggButton.disabled = true;
@@ -3146,310 +3204,196 @@ async function hatchIncubatedEgg() {
   }
 }
 
-async function careForPet(item) {
-  const ownedPetId = carePetTarget.value;
-  if (!ownedPetId) return;
-  inventoryUseButton.disabled = true;
-  try {
-    const result = await invokeAccountAdmin({
-      action: "care_pet",
-      ownedPetId,
-      itemType: item.item_type,
-    });
-    await Promise.all([loadInventory(), loadOwnedPets()]);
-    inventoryStatus.textContent = `${item.name} used. Pet affection is now ${result.affection}/100.`;
-  } catch (error) {
-    inventoryStatus.textContent = error.message;
-    renderInventory();
-  }
-}
-
-async function equipDecor(item) {
-  inventoryUseButton.disabled = true;
-  try {
-    const result = await invokeAccountAdmin({
-      action: "equip_decor",
-      itemType: item.item_type,
-    });
-    await Promise.all([loadInventory(), loadGameFeatures()]);
-    inventoryStatus.textContent = `${result.itemName} equipped in your home.`;
-  } catch (error) {
-    inventoryStatus.textContent = error.message;
-    renderInventory();
-  }
-}
-
 async function useSelectedInventoryItem() {
   if (inventoryUseButton.disabled) return;
   const item = inventoryItems.find((entry) => entry.item_type === selectedInventoryItemType);
   if (!item) return;
+  const quantity = Number(inventoryUseQuantity.value);
+  const maxQuantity = getInventoryUseMaxQuantity(item);
+  if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > maxQuantity) {
+    inventoryStatus.textContent = `Choose a quantity from 1 to ${maxQuantity}.`;
+    return;
+  }
+
+  const petId = item.item_type === "mochi_bun"
+    ? boostPetTarget.value
+    : item.item_type === "mochi_treat" || item.item_type === "grooming_brush"
+      ? carePetTarget.value
+      : itemPetTarget.value;
+  const petName = ownedPetCache.find((pet) => pet.id === petId)?.pet_catalog?.name;
+  const confirmation = getInventoryUseConfirmation(item, quantity, petName);
+  if (confirmation && !window.confirm(confirmation)) return;
+
+  inventoryUseButton.disabled = true;
+  let usedQuantity = 0;
+  let coinWins = 0;
+  let lastResult = null;
+  let useError = null;
+  try {
+    for (let index = 0; index < quantity; index += 1) {
+      inventoryStatus.textContent = `Using ${item.name} (${index + 1}/${quantity})…`;
+      lastResult = await performInventoryItemUse(item, petId);
+      usedQuantity += 1;
+      if (lastResult?.wonCoin) coinWins += 1;
+    }
+  } catch (error) {
+    useError = error;
+  }
+
+  let refreshed = false;
+  let refreshError = null;
+  try {
+    const refreshResults = await Promise.all([
+      loadInventory(),
+      ...getInventoryRefreshTasks(item),
+    ]);
+    refreshed = refreshResults.every(Boolean);
+  } catch (error) {
+    refreshError = error;
+  }
+  if (useError) {
+    inventoryStatus.textContent = usedQuantity > 0
+      ? `Used ${usedQuantity} of ${quantity} ${item.name}. ${useError.message}${refreshError ? ` Inventory refresh failed: ${refreshError.message}` : ""}`
+      : useError.message;
+  } else {
+    const resultMessage = getInventoryUseResult(
+      item,
+      usedQuantity,
+      coinWins,
+      lastResult,
+      refreshed,
+    );
+    inventoryStatus.textContent = refreshError
+      ? `${resultMessage} Inventory refresh failed: ${refreshError.message}`
+      : resultMessage;
+  }
+  inventoryUseButton.disabled = false;
+  renderInventory();
+}
+
+function getInventoryUseConfirmation(item, quantity, petName) {
+  const count = quantity === 1 ? "one" : `${quantity}`;
   if (item.item_type === "referred_common_gift_box") {
-    await useReferredGiftBox();
-  } else if (item.item_type === "welcome_gift_box") {
-    await useWelcomeGiftBox();
-  } else if (item.item_type.startsWith("world_boss_") && item.item_type.endsWith("_box")) {
-    await useWorldBossRewardBox(item);
-  } else if (item.item_type === "world_boss_ticket") {
-    await useWorldBossTicket();
-  } else if (item.item_type === "common_egg") {
-    await startEggIncubation();
-  } else if (item.item_type.startsWith("syringe_")) {
-    await hatchEggWithSyringe(item);
-  } else if (item.item_type === "mochi_bun") {
-    await useMochiBun();
-  } else if (item.item_type === "mochi_treat" || item.item_type === "grooming_brush") {
-    await careForPet(item);
-  } else if (item.item_type.startsWith("decor_")) {
-    await equipDecor(item);
-  } else if (item.item_type === "referral_coin") {
-    await redeemReferralCoin();
-  } else if (
-    item.item_type === "potion" ||
-    item.item_type === "max_potion" ||
-    item.item_type === "mochi_candy" ||
-    item.item_type === "mochi_large_candy" ||
-    item.item_type === "damage_juice" ||
-    item.item_type === "strengthening_juice" ||
-    item.item_type === "hp_juice" ||
-    item.item_type === "forbidden_pill"
+    return `Open ${count} ${item.name} to receive ${quantity} random Common pet${quantity === 1 ? "" : "s"}?`;
+  }
+  if (item.item_type === "welcome_gift_box") {
+    return `Open ${count} ${item.name}? Each box contains 1 Common Egg, 1 A-rank Syringe, 10 Mochi Buns, 5 Moon Crystals, and 2 random Common pets.`;
+  }
+  if (item.item_type.startsWith("world_boss_") && item.item_type.endsWith("_box")) {
+    return `Open ${count} ${item.name}? ${itemDescriptionForInventoryItem(item)}`;
+  }
+  if (item.item_type === "world_boss_ticket") {
+    return `Use ${count} World Boss Ticket${quantity === 1 ? "" : "s"}? Each ticket is consumed and has a 1% chance to award a Mochi Boss Coin.`;
+  }
+  if (item.item_type.startsWith("syringe_")) {
+    const rarity = {
+      syringe_sss: "Godly",
+      syringe_s: "Mythical",
+      syringe_a: "Epic",
+      syringe_b: "Rare",
+      syringe_c: "Uncommon",
+      syringe_d: "Common",
+    }[item.item_type];
+    return `Use ${count} ${item.name} and ${count} Common Egg${quantity === 1 ? "" : "s"} to hatch ${quantity} random ${rarity} pet${quantity === 1 ? "" : "s"}?`;
+  }
+  if (item.item_type === "mochi_bun") {
+    return `Use ${count} Mochi Bun${quantity === 1 ? "" : "s"} on ${petName ?? "the selected active pet"}? Each extends its 2× earnings boost by 20 minutes.`;
+  }
+  if (quantity > 1) {
+    return `Use ${quantity} ${item.name} on the selected pet?`;
+  }
+  return "";
+}
+
+function performInventoryItemUse(item, petId) {
+  const type = item.item_type;
+  if (type === "referred_common_gift_box") {
+    return invokeAccountAdmin({ action: "open_gift" });
+  }
+  if (type === "welcome_gift_box") {
+    return invokeAccountAdmin({ action: "open_welcome_gift" });
+  }
+  if (type.startsWith("world_boss_") && type.endsWith("_box")) {
+    return invokeAccountAdmin({ action: "open_world_boss_reward_box", boxType: type });
+  }
+  if (type === "world_boss_ticket") {
+    return invokeAccountAdmin({ action: "use_world_boss_ticket" });
+  }
+  if (type === "common_egg") {
+    return invokeAccountAdmin({
+      action: "start_incubation",
+      incubatorType: incubatorChoice.value,
+    });
+  }
+  if (type.startsWith("syringe_")) {
+    return invokeAccountAdmin({ action: "hatch_with_syringe", syringeType: type });
+  }
+  if (type === "mochi_bun") {
+    return invokeAccountAdmin({ action: "use_mochi_bun", ownedPetId: petId });
+  }
+  if (type === "mochi_treat" || type === "grooming_brush") {
+    return invokeAccountAdmin({ action: "care_pet", ownedPetId: petId, itemType: type });
+  }
+  if (type.startsWith("decor_")) {
+    return invokeAccountAdmin({ action: "equip_decor", itemType: type });
+  }
+  if (type === "referral_coin") {
+    return invokeAccountAdmin({ action: "redeem_referral_coin" });
+  }
+  if (
+    type === "potion" ||
+    type === "max_potion" ||
+    type === "mochi_candy" ||
+    type === "mochi_large_candy" ||
+    type === "damage_juice" ||
+    type === "strengthening_juice" ||
+    type === "hp_juice" ||
+    type === "forbidden_pill"
   ) {
-    await useCombatItem(item);
+    return invokeAccountAdmin({ action: "use_combat_item", ownedPetId: petId, itemType: type });
   }
+  throw new Error(`${item.name} cannot be used from Inventory.`);
 }
 
-async function useCombatItem(item) {
-  const ownedPetId = itemPetTarget.value;
-  const pet = ownedPetCache.find((entry) => entry.id === ownedPetId);
-  if (!pet) return;
-  inventoryUseButton.disabled = true;
-  inventoryStatus.textContent = `Using ${item.name} on ${pet.pet_catalog?.name ?? "your pet"}…`;
-  try {
-    const result = await invokeAccountAdmin({
-      action: "use_combat_item",
-      ownedPetId,
-      itemType: item.item_type,
-    });
-    const [inventoryLoaded, petsLoaded, worldBossLoaded] = await Promise.all([
-      loadInventory(),
-      loadOwnedPets(),
-      loadWorldBoss(),
-    ]);
-    const refreshed = inventoryLoaded && petsLoaded && worldBossLoaded;
-    inventoryStatus.textContent = refreshed
-      ? result.message
-      : `${result.message} Some details did not refresh; reload to check.`;
-  } catch (error) {
-    inventoryStatus.textContent = error.message;
-    await loadWorldBoss();
-    renderInventory();
-  } finally {
-    inventoryUseButton.disabled = false;
-    renderInventory();
+function getInventoryRefreshTasks(item) {
+  const type = item.item_type;
+  const tasks = [];
+  if (type === "referred_common_gift_box" || type === "welcome_gift_box" ||
+      type.startsWith("world_boss_") && type.endsWith("_box") || type.startsWith("syringe_")) {
+    tasks.push(loadOwnedPets(), refreshPetEarnings());
   }
-}
-
-async function redeemReferralCoin() {
-  inventoryUseButton.disabled = true;
-  inventoryStatus.textContent = "Redeeming Referral Coin…";
-  try {
-    const result = await invokeAccountAdmin({ action: "redeem_referral_coin" });
-    const [inventoryLoaded, balancesLoaded] = await Promise.all([
-      loadInventory(),
-      refreshWithdrawalBalances(),
-    ]);
-    inventoryStatus.textContent = inventoryLoaded && balancesLoaded
-      ? `Redeemed 1 Referral Coin. Your balance is now ${result.referralCoins}.`
-      : "Referral Coin redeemed. Reload to refresh your inventory and balance.";
-  } catch (error) {
-    inventoryStatus.textContent = error.message;
-    renderInventory();
-  } finally {
-    inventoryUseButton.disabled = false;
-    renderInventory();
+  if (type === "welcome_gift_box") tasks.push(loadGameFeatures());
+  if (type === "common_egg" || type.startsWith("decor_")) tasks.push(loadGameFeatures());
+  if (type === "mochi_treat" || type === "grooming_brush" || type === "mochi_bun") {
+    tasks.push(loadOwnedPets());
   }
-}
-
-async function hatchEggWithSyringe(item) {
-  const rarityNames = {
-    syringe_sss: "Godly",
-    syringe_s: "Mythical",
-    syringe_a: "Epic",
-    syringe_b: "Rare",
-    syringe_c: "Uncommon",
-    syringe_d: "Common",
-  };
-  const rarity = rarityNames[item.item_type];
-  const confirmation = rarity
-    ? `Use one ${item.name} and one Common Egg to hatch a random ${rarity} pet now?`
-    : "";
-  if (!rarity || !window.confirm(confirmation)) {
-    return;
-  }
-
-  inventoryUseButton.disabled = true;
-  inventoryStatus.textContent = `Hatching a random ${rarity} pet…`;
-  try {
-    const result = await invokeAccountAdmin({
-      action: "hatch_with_syringe",
-      syringeType: item.item_type,
-    });
-    const [inventoryLoaded, petsLoaded] = await Promise.all([
-      loadInventory(),
-      loadOwnedPets(),
-    ]);
-    await refreshPetEarnings();
-    inventoryStatus.textContent = inventoryLoaded && petsLoaded
-      ? `Your egg hatched into a ${getRarityLabel(result.rarity)} ${result.petName}!`
-      : `${result.petName} hatched, but some details did not refresh. Reload to check your pet and inventory.`;
-  } catch (error) {
-    inventoryStatus.textContent = error.message;
-    renderInventory();
-  } finally {
-    inventoryUseButton.disabled = false;
-    renderInventory();
-  }
-}
-
-async function useMochiBun() {
-  const ownedPetId = boostPetTarget.value;
-  const pet = ownedPetCache.find((entry) => entry.id === ownedPetId && entry.is_active);
-  if (!pet) return;
-  const petName = pet.pet_catalog?.name ?? "your active pet";
-  const confirmation =
-    `Use one Mochi Bun on ${petName}? Its earnings will be doubled for 20 minutes.`;
-  if (!window.confirm(confirmation)) {
-    return;
-  }
-
-  inventoryUseButton.disabled = true;
-  inventoryStatus.textContent = `Using Mochi Bun on ${petName}…`;
-  try {
-    const result = await invokeAccountAdmin({
-      action: "use_mochi_bun",
-      ownedPetId,
-    });
-    await Promise.all([loadInventory(), loadOwnedPets(), refreshPetEarnings()]);
-    inventoryStatus.textContent = `${result.petName} earns 2× MochiPoints until ${new Date(result.boostUntil).toLocaleTimeString()}.`;
-  } catch (error) {
-    inventoryStatus.textContent = error.message;
-    renderInventory();
-  } finally {
-    inventoryUseButton.disabled = false;
-    renderInventory();
-  }
-}
-
-async function useReferredGiftBox(button = inventoryUseButton) {
-  if (button.disabled) return;
-  if (!window.confirm("Use this Referred Gift Box to receive one random Common pet?")) return;
-
-  button.disabled = true;
-  inventoryStatus.textContent = "Using gift box…";
-  try {
-    const result = await invokeAccountAdmin({ action: "open_gift" });
-    const [inventoryLoaded] = await Promise.all([
-      loadInventory(),
-      loadOwnedPets(),
-      refreshPetEarnings(),
-      loadGameFeatures(),
-    ]);
-    inventoryStatus.textContent =
-      inventoryLoaded
-        ? `Gift box used! You received one random Common ${result.petName}.`
-        : "Gift box used, but inventory could not refresh. Reload to check.";
-  } catch (error) {
-    inventoryStatus.textContent = error.message;
-    button.disabled = false;
-  }
-}
-
-async function useWelcomeGiftBox(button = inventoryUseButton) {
-  if (button.disabled) return;
+  if (type === "mochi_bun") tasks.push(refreshPetEarnings());
   if (
-    !window.confirm(
-      "Open your Welcome Gift Box for 1 Common Egg, 1 A-rank Syringe, 10 Mochi Buns, 5 Moon Crystals, and 2 random Common pets?",
-    )
-  ) return;
-
-  button.disabled = true;
-  inventoryStatus.textContent = "Opening Welcome Gift Box…";
-  try {
-    const result = await invokeAccountAdmin({ action: "open_welcome_gift" });
-    const [inventoryLoaded, petsLoaded] = await Promise.all([
-      loadInventory(),
-      loadOwnedPets(),
-      loadGameFeatures(),
-    ]);
-    await refreshPetEarnings();
-    inventoryStatus.textContent = inventoryLoaded && petsLoaded
-      ? `Welcome Gift Box opened! You received 1 Common Egg, 1 A-rank Syringe, 10 Mochi Buns, 5 Moon Crystals, and ${result.pets.length} random Common pets.`
-      : "Welcome Gift Box opened, but some details did not refresh. Reload to check your inventory and pets.";
-  } catch (error) {
-    inventoryStatus.textContent = error.message;
-  } finally {
-    button.disabled = false;
-    renderInventory();
+    type === "potion" || type === "max_potion" || type === "mochi_candy" ||
+    type === "mochi_large_candy" || type === "damage_juice" ||
+    type === "strengthening_juice" || type === "hp_juice" || type === "forbidden_pill"
+  ) {
+    tasks.push(loadOwnedPets(), loadWorldBoss());
   }
+  if (type === "world_boss_consolation_box") tasks.push(refreshWithdrawalBalances());
+  if (type === "referral_coin") tasks.push(refreshWithdrawalBalances());
+  return tasks;
 }
 
-async function useWorldBossRewardBox(item, button = inventoryUseButton) {
-  if (button.disabled) return;
-  const contents = item.item_type === "world_boss_godly_box"
-    ? "1 Mochi Boss Coin, 1 Common Egg, and 1 SSS Syringe"
-    : item.item_type === "world_boss_mythical_box"
-      ? "1 Mochi Boss Coin, 1 Common Egg, and 1 S Syringe"
-      : item.item_type === "world_boss_epic_box"
-        ? "1 Mochi Boss Coin, 1 Common Egg, and 1 A Syringe"
-        : "100 MochiPoints, 2 Common Eggs, 1 B Syringe, 1 C Syringe, and 1 World Boss Ticket";
-  if (!window.confirm(`Open your ${item.name} for ${contents}?`)) return;
-
-  button.disabled = true;
-  inventoryStatus.textContent = `Opening ${item.name}…`;
-  try {
-    const result = await invokeAccountAdmin({
-      action: "open_world_boss_reward_box",
-      boxType: item.item_type,
-    });
-    const inventoryLoaded = await loadInventory();
-    inventoryStatus.textContent = inventoryLoaded
-      ? result.boxType === "world_boss_consolation_box"
-        ? `${result.boxName} opened! You received 100 MochiPoints, 2 Common Eggs, 1 B Syringe, 1 C Syringe, and 1 World Boss Ticket.`
-        : `${result.boxName} opened! You received 1 Mochi Boss Coin, 1 Common Egg, and 1 ${result.syringe === "syringe_sss" ? "SSS" : result.syringe === "syringe_s" ? "S" : "A"} Syringe.`
-      : `${result.boxName} opened, but inventory could not refresh. Reload to check your items.`;
-  } catch (error) {
-    inventoryStatus.textContent = error.message;
-  } finally {
-    button.disabled = false;
-    renderInventory();
+function getInventoryUseResult(item, quantity, coinWins, lastResult, refreshed) {
+  let message;
+  if (item.item_type === "world_boss_ticket") {
+    message = `${quantity} World Boss Ticket${quantity === 1 ? "" : "s"} used; ${coinWins} Mochi Boss Coin${coinWins === 1 ? "" : "s"} won.`;
+  } else if (item.item_type.startsWith("syringe_")) {
+    message = `${quantity} Common Egg${quantity === 1 ? "" : "s"} hatched into ${quantity} ${getRarityLabel(lastResult.rarity)} pet${quantity === 1 ? "" : "s"}.`;
+  } else if (item.item_type === "common_egg") {
+    message = "Incubation started.";
+  } else if (item.item_type === "referral_coin") {
+    message = `Redeemed ${quantity} Referral Coin${quantity === 1 ? "" : "s"}. Your balance is now ${lastResult.referralCoins}.`;
+  } else {
+    message = `Used ${quantity} ${item.name}${quantity === 1 ? "" : "s"}.`;
   }
-}
-
-async function useWorldBossTicket(button = inventoryUseButton) {
-  if (button.disabled) return;
-  if (
-    !window.confirm(
-      "Use this World Boss Ticket for a 1% chance to receive a Mochi Boss Coin? The ticket is consumed either way.",
-    )
-  ) return;
-
-  button.disabled = true;
-  inventoryStatus.textContent = "Using World Boss Ticket…";
-  try {
-    const result = await invokeAccountAdmin({ action: "use_world_boss_ticket" });
-    const inventoryLoaded = await loadInventory();
-    inventoryStatus.textContent = result.wonCoin
-      ? inventoryLoaded
-        ? "The ticket won! You received 1 Mochi Boss Coin."
-        : "The ticket won, but inventory could not refresh. Reload to check your Mochi Boss Coin."
-      : inventoryLoaded
-        ? "The ticket was used, but did not win a Mochi Boss Coin."
-        : "The ticket was used, but inventory could not refresh. Reload to check.";
-  } catch (error) {
-    inventoryStatus.textContent = error.message;
-  } finally {
-    button.disabled = false;
-    renderInventory();
-  }
+  return refreshed ? message : `${message} Some details did not refresh; reload to check.`;
 }
 
 async function deleteInventoryItem(button = inventoryDeleteButton) {

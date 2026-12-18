@@ -7,7 +7,7 @@
     <meta name="description" content="Sign in to Mochipets and start your cozy pet adventure." />
     <link rel="icon" type="image/svg+xml" href="/grind/favicon.svg" />
     <title>Mochipets — Your cozy pet world</title>
-    <script type="module" crossorigin src="/grind/assets/index-J1S08_z2.js"></script>
+    <script type="module" crossorigin src="/grind/assets/index-qDQf3_uA.js"></script>
     <link rel="stylesheet" crossorigin href="/grind/assets/index-B6KVKysR.css">
   </head>
   <body>
@@ -294,6 +294,9 @@
                     <p id="inventory-selected-description">Choose an item from your bag to see its details.</p>
                   </div>
                   <div class="inventory-item-options">
+                    <label id="inventory-use-quantity-option" hidden>Quantity to use
+                      <input id="inventory-use-quantity" class="member-points-input" type="number" min="1" max="1" value="1" step="1" inputmode="numeric" aria-label="Quantity of selected item to use" />
+                    </label>
                     <label id="care-pet-option" hidden>Care for
                       <select id="care-pet-target" class="member-points-input" aria-label="Pet to care for"></select>
                     </label>
