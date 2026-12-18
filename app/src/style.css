@@ -1092,6 +1092,9 @@ button:disabled {
 }
 
 .inventory-details {
+  position: sticky;
+  top: 10px;
+  z-index: 4;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1104,6 +1107,7 @@ button:disabled {
 }
 
 .inventory-details-copy {
+  flex: 1 1 200px;
   min-width: 0;
 }
 
@@ -1116,7 +1120,7 @@ button:disabled {
 }
 
 .inventory-details h4,
-.inventory-details-copy > p:last-child {
+.inventory-details-copy > #inventory-selected-description {
   margin: 0;
 }
 
@@ -1125,10 +1129,17 @@ button:disabled {
   font-size: 0.9rem;
 }
 
-.inventory-details-copy > p:last-child {
+.inventory-details-copy > #inventory-selected-description {
   margin-top: 4px;
   color: var(--muted);
   font-size: 0.74rem;
+}
+
+.inventory-details-status {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.68rem;
+  overflow-wrap: anywhere;
 }
 
 .inventory-actions {

@@ -3230,11 +3230,26 @@ async function useSelectedInventoryItem() {
   let lastResult = null;
   let useError = null;
   try {
-    for (let index = 0; index < quantity; index += 1) {
-      inventoryStatus.textContent = `Using ${item.name} (${index + 1}/${quantity})…`;
-      lastResult = await performInventoryItemUse(item, petId);
-      usedQuantity += 1;
-      if (lastResult?.wonCoin) coinWins += 1;
+    const batchSize = 3;
+    for (let index = 0; index < quantity; index += batchSize) {
+      inventoryStatus.textContent = `Using ${item.name} (${usedQuantity}/${quantity})…`;
+      inventoryUseButton.textContent = `Using ${usedQuantity}/${quantity}…`;
+      const batchLength = Math.min(batchSize, quantity - index);
+      const results = await Promise.allSettled(
+        Array.from({ length: batchLength }, () => performInventoryItemUse(item, petId)),
+      );
+      for (const result of results) {
+        if (result.status === "rejected") {
+          useError ??= result.reason instanceof Error
+            ? result.reason
+            : new Error(String(result.reason));
+          continue;
+        }
+        usedQuantity += 1;
+        lastResult = result.value;
+        if (result.value?.wonCoin) coinWins += 1;
+      }
+      if (useError) break;
     }
   } catch (error) {
     useError = error;

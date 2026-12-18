@@ -266,30 +266,15 @@
                 <div class="inventory-heading">
                   <div>
                     <h3 id="inventory-title">My bag</h3>
-                    <p id="inventory-status" class="pet-section-note" role="status" aria-live="polite">Loading inventory…</p>
                   </div>
                   <span id="inventory-item-count" class="inventory-item-count">0 items</span>
-                </div>
-                <div class="inventory-layout">
-                  <nav class="inventory-categories" aria-label="Inventory categories">
-                    <button class="inventory-category is-active" type="button" aria-pressed="true" data-inventory-category="all">All items</button>
-                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="boxes">Boxes</button>
-                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="materials">Materials</button>
-                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="care">Care</button>
-                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="decor">Decor</button>
-                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="eggs">Eggs</button>
-                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="incubators">Incubators</button>
-                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="withdrawal">Withdrawal</button>
-                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="special">Special</button>
-                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="shop">Shop items</button>
-                  </nav>
-                  <div id="inventory-list" class="inventory-grid" aria-label="Inventory items"></div>
                 </div>
                 <section id="inventory-details" class="inventory-details" aria-live="polite" aria-label="Selected item details">
                   <div class="inventory-details-copy">
                     <p class="inventory-details-eyebrow">ITEM DETAILS</p>
                     <h4 id="inventory-selected-name">Select an item</h4>
                     <p id="inventory-selected-description">Choose an item from your bag to see its details.</p>
+                    <p id="inventory-status" class="inventory-details-status" role="status" aria-live="polite">Loading inventory…</p>
                   </div>
                   <div class="inventory-item-options">
                     <label id="inventory-use-quantity-option" hidden>Quantity to use
@@ -317,6 +302,21 @@
                     <button id="inventory-delete" class="inventory-action inventory-action--delete" type="button" disabled>Delete</button>
                   </div>
                 </section>
+                <div class="inventory-layout">
+                  <nav class="inventory-categories" aria-label="Inventory categories">
+                    <button class="inventory-category is-active" type="button" aria-pressed="true" data-inventory-category="all">All items</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="boxes">Boxes</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="materials">Materials</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="care">Care</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="decor">Decor</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="eggs">Eggs</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="incubators">Incubators</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="withdrawal">Withdrawal</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="special">Special</button>
+                    <button class="inventory-category" type="button" aria-pressed="false" data-inventory-category="shop">Shop items</button>
+                  </nav>
+                  <div id="inventory-list" class="inventory-grid" aria-label="Inventory items"></div>
+                </div>
               </section>
             </div>
             <div id="withdrawal-panel" class="account-tab-panel" role="tabpanel" aria-labelledby="withdrawal-tab" hidden>
