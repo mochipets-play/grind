@@ -2631,16 +2631,21 @@ function renderWorldBoss() {
   worldBossLeaderboard.replaceChildren();
   for (const [index, contributor] of (state.leaderboard ?? []).entries()) {
     const row = document.createElement("li");
-    const rankTag = ["Godly", "Mythical", "Epic"][index] ?? (index < 10 ? "Common" : null);
-    row.classList.toggle("world-boss-leaderboard-top-ten", rankTag !== null);
-    if (rankTag) row.dataset.rankTag = rankTag;
+    const rankRarity = ["godly", "mythical", "epic"][index] ?? (index < 10 ? "common" : null);
+    row.classList.toggle("world-boss-leaderboard-top-ten", rankRarity !== null);
+    if (rankRarity) {
+      const rankBadge = createRarityBadge(rankRarity);
+      rankBadge.classList.add("world-boss-rank-badge");
+      rankBadge.textContent = String(index + 1);
+      row.append(rankBadge);
+    }
     const pet = document.createElement("span");
     pet.textContent = contributor.nickname;
     const damage = document.createElement("strong");
     damage.textContent = `${Number(contributor.damage).toLocaleString()} dmg`;
     row.setAttribute(
       "aria-label",
-      `${index + 1}. ${contributor.nickname}, ${damage.textContent}${rankTag ? `, ${rankTag} tag` : ""}`,
+      `${index + 1}. ${contributor.nickname}, ${damage.textContent}${rankRarity ? `, ${getRarityLabel(rankRarity)} rank tag` : ""}`,
     );
     row.append(pet, damage);
     worldBossLeaderboard.append(row);

@@ -1553,28 +1553,23 @@ body.has-world-boss-victory .page {
 }
 
 .world-boss-leaderboard li.world-boss-leaderboard-top-ten {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
   padding: 6px 8px;
   border-radius: 8px;
   background: #f1e8f7;
   color: var(--ink);
 }
 
-.world-boss-leaderboard li.world-boss-leaderboard-top-ten::before {
-  display: inline-block;
-  margin-right: 6px;
-  padding: 2px 6px;
-  border-radius: 999px;
-  background: #e2d0ed;
-  color: #58346a;
-  content: attr(data-rank-tag);
-  font-size: 0.58rem;
-  font-weight: 800;
-  vertical-align: 1px;
+.world-boss-rank-badge {
+  justify-self: start;
 }
 
-.world-boss-leaderboard li span {
-  display: inline-block;
-  min-width: 62%;
+.world-boss-leaderboard li > span:not(.rarity-badge) {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .world-boss-leaderboard strong {
