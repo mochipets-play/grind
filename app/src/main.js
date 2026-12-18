@@ -655,7 +655,7 @@ async function renderSession(session) {
   currentReferralCoinBalance = referralCoinCount;
   accountReferralCoins.textContent = referralCoinCount.toLocaleString();
   referralCoins.textContent = `${referralCoinCount.toLocaleString()} Referral Coin${referralCoinCount === 1 ? "" : "s"}`;
-  const baseUrl = new URL(import.meta.env.BASE_URL, window.location.origin);
+  const baseUrl = new URL(window.location.pathname, window.location.origin);
   baseUrl.searchParams.set("ref", referralCode);
   referralLink.value = baseUrl.toString();
   renderPointsBalance();
@@ -4528,7 +4528,7 @@ authForm.addEventListener("submit", async (event) => {
 
   try {
     if (mode === "register") {
-      const emailRedirectTo = new URL(import.meta.env.BASE_URL, window.location.origin).toString();
+      const emailRedirectTo = new URL(window.location.pathname, window.location.origin).toString();
       const referralCode = new URLSearchParams(window.location.search).get("ref")?.trim().toUpperCase();
       const { data, error } = await supabase.auth.signUp({
         email,
