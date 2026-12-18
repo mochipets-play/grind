@@ -1845,6 +1845,28 @@ body.has-world-boss-victory .page {
   line-height: 1;
 }
 
+.rarity-badge--godly.world-boss-rank-badge--champion {
+  z-index: 1;
+  animation: leaderboard-champion-glow 1.8s ease-in-out infinite;
+}
+
+@keyframes leaderboard-champion-glow {
+  0%,
+  100% {
+    background-position: 0% 50%;
+    box-shadow: 0 0 10px 3px rgb(214 168 48 / 75%), 0 0 22px 7px rgb(255 230 150 / 45%);
+    filter: brightness(1);
+    transform: scale(1);
+  }
+
+  50% {
+    background-position: 100% 50%;
+    box-shadow: 0 0 16px 6px rgb(214 168 48 / 95%), 0 0 34px 12px rgb(255 230 150 / 70%);
+    filter: brightness(1.18);
+    transform: scale(1.14);
+  }
+}
+
 .world-boss-rank-badge[data-rank="2"],
 .world-boss-rank-badge[data-rank="3"] {
   position: relative;
@@ -1916,6 +1938,11 @@ body.has-world-boss-victory .page {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .rarity-badge--godly.world-boss-rank-badge--champion {
+    animation: none;
+    box-shadow: 0 0 12px 4px rgb(214 168 48 / 80%), 0 0 26px 8px rgb(255 230 150 / 55%);
+  }
+
   .world-boss-rank-badge[data-rank="2"]::before,
   .world-boss-rank-badge[data-rank="2"]::after,
   .world-boss-rank-badge[data-rank="3"]::before,
