@@ -92,3 +92,5 @@ After applying the item-system migration listed above, redeploy the `account-adm
 GitHub Pages serves the root of `main` at `https://mochipets-ph.github.io/grind/`. The `Deploy Mochipets` workflow builds the app from `app/` on every push to `main`, then commits the generated `index.html` and assets to the branch for Pages to publish. `.env.production` contains the production Supabase URL and publishable/anon key; these values are public and included in the browser app. Never put a service-role/secret key in a Vite environment file.
 
 MochiPoints are manually credited by an administrator; automatic top-ups and payment processing are not included.
+
+After applying `supabase/migrations/20261216050000_member_nicknames.sql`, run `supabase/migrations/20261218040000_restore_referral_codes_on_signup.sql`. It backfills missing referral codes and restores referral-code generation and attribution for new registrations.

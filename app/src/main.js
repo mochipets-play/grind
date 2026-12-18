@@ -655,9 +655,14 @@ async function renderSession(session) {
   currentReferralCoinBalance = referralCoinCount;
   accountReferralCoins.textContent = referralCoinCount.toLocaleString();
   referralCoins.textContent = `${referralCoinCount.toLocaleString()} Referral Coin${referralCoinCount === 1 ? "" : "s"}`;
-  const baseUrl = new URL(window.location.pathname, window.location.origin);
-  baseUrl.searchParams.set("ref", referralCode);
-  referralLink.value = baseUrl.toString();
+  if (referralCode) {
+    const baseUrl = new URL(window.location.pathname, window.location.origin);
+    baseUrl.searchParams.set("ref", referralCode);
+    referralLink.value = baseUrl.toString();
+  } else {
+    referralLink.value = "";
+    showStatus(referralStatus, "Your referral code is unavailable. Please contact support.", "error");
+  }
   renderPointsBalance();
   showStatus(accountStatus, "Your pet adventure starts here.", "success");
   await Promise.all([loadPetShop(), loadInventory(), loadGameFeatures()]);
