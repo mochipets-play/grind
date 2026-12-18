@@ -803,22 +803,28 @@ Deno.serve(async (request) => {
         const now = new Date();
         const leaderboardMonth =
           `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-01`;
-        const { data: monthlyScores, error: monthlyScoresError } = await adminClient
-          .from("world_boss_monthly_scores")
-          .select("profile_id, total_damage")
-          .eq("month_start", leaderboardMonth)
-          .order("total_damage", { ascending: false })
-          .order("profile_id")
-          .limit(10);
-        if (monthlyScoresError) {
-          console.error("World Boss monthly leaderboard lookup failed", monthlyScoresError.code);
-          return respond(500, { error: "Could not load the monthly World Boss leaderboard." }, origin);
+        const monthlyScores: Array<{ profile_id: string; total_damage: number }> = [];
+        const monthlyScorePageSize = 500;
+        for (let offset = 0; ; offset += monthlyScorePageSize) {
+          const { data: monthlyScorePage, error: monthlyScoresError } = await adminClient
+            .from("world_boss_monthly_scores")
+            .select("profile_id, total_damage")
+            .eq("month_start", leaderboardMonth)
+            .order("total_damage", { ascending: false })
+            .order("profile_id")
+            .range(offset, offset + monthlyScorePageSize - 1);
+          if (monthlyScoresError) {
+            console.error("World Boss monthly leaderboard lookup failed", monthlyScoresError.code);
+            return respond(500, { error: "Could not load the monthly World Boss leaderboard." }, origin);
+          }
+          monthlyScores.push(...(monthlyScorePage ?? []));
+          if ((monthlyScorePage?.length ?? 0) < monthlyScorePageSize) break;
         }
 
         const nicknameByProfileId = new Map<string, string | null>();
         const participantIds = [...new Set([
           ...participants.map((participant) => participant.profile_id),
-          ...(monthlyScores ?? []).map((score) => score.profile_id),
+          ...monthlyScores.map((score) => score.profile_id),
         ])];
         const profilePageSize = 100;
         for (let offset = 0; offset < participantIds.length; offset += profilePageSize) {
@@ -837,7 +843,7 @@ Deno.serve(async (request) => {
         const fightingByPetId = new Map(
           participants.map((participant) => [participant.owned_pet_id, participant.is_fighting]),
         );
-        const leaderboard = (monthlyScores ?? []).map((score) => ({
+        const leaderboard = monthlyScores.map((score) => ({
           nickname: nicknameByProfileId.get(score.profile_id) ?? "Mochipets member",
           damage: Number(score.total_damage) || 0,
         }));

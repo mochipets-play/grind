@@ -44,10 +44,16 @@ security definer
 set search_path = ''
 as $$
 declare
-  damage_delta bigint := new.total_damage - old.total_damage;
+  damage_delta bigint;
   score_month date :=
     date_trunc('month', clock_timestamp() at time zone 'UTC')::date;
 begin
+  if tg_op = 'INSERT' then
+    damage_delta := new.total_damage;
+  else
+    damage_delta := new.total_damage - old.total_damage;
+  end if;
+
   if damage_delta > 0 then
     insert into public.world_boss_monthly_scores (
       month_start,
@@ -58,6 +64,14 @@ begin
     on conflict (month_start, profile_id) do update
     set total_damage =
       public.world_boss_monthly_scores.total_damage + excluded.total_damage;
+  elsif tg_op = 'INSERT' then
+    insert into public.world_boss_monthly_scores (
+      month_start,
+      profile_id,
+      total_damage
+    )
+    values (score_month, new.profile_id, 0)
+    on conflict (month_start, profile_id) do nothing;
   end if;
 
   return new;
@@ -66,6 +80,14 @@ $$;
 
 revoke all on function public.track_world_boss_monthly_damage()
   from public, anon, authenticated;
+
+drop trigger if exists world_boss_monthly_member_tracking
+  on public.world_boss_participants;
+create trigger world_boss_monthly_member_tracking
+  after insert
+  on public.world_boss_participants
+  for each row
+  execute function public.track_world_boss_monthly_damage();
 
 drop trigger if exists world_boss_monthly_damage_tracking
   on public.world_boss_participants;

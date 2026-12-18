@@ -2586,19 +2586,25 @@ function renderWorldBoss() {
 
   const leaderboardMonth = new Date(`${state.leaderboardMonth}T00:00:00Z`);
   worldBossLeaderboardTitle.textContent = Number.isNaN(leaderboardMonth.getTime())
-    ? "Monthly damage · Top 10"
+    ? "Monthly damage ranking"
     : `${leaderboardMonth.toLocaleDateString(undefined, {
         month: "long",
         year: "numeric",
         timeZone: "UTC",
-      })} damage · Top 10`;
+      })} damage ranking`;
   worldBossLeaderboard.replaceChildren();
-  for (const contributor of state.leaderboard ?? []) {
+  for (const [index, contributor] of (state.leaderboard ?? []).entries()) {
     const row = document.createElement("li");
+    const rewardEligible = index < 10;
+    row.classList.toggle("world-boss-leaderboard-top-ten", rewardEligible);
     const pet = document.createElement("span");
     pet.textContent = contributor.nickname;
     const damage = document.createElement("strong");
     damage.textContent = `${Number(contributor.damage).toLocaleString()} dmg`;
+    row.setAttribute(
+      "aria-label",
+      `${index + 1}. ${contributor.nickname}, ${damage.textContent}${rewardEligible ? ", top 10 reward position" : ""}`,
+    );
     row.append(pet, damage);
     worldBossLeaderboard.append(row);
   }
