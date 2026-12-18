@@ -1566,7 +1566,7 @@ body.has-world-boss-victory .page {
   border-radius: 999px;
   background: #e2d0ed;
   color: #58346a;
-  content: "TOP 10";
+  content: attr(data-rank-tag);
   font-size: 0.58rem;
   font-weight: 800;
   vertical-align: 1px;

@@ -2631,15 +2631,16 @@ function renderWorldBoss() {
   worldBossLeaderboard.replaceChildren();
   for (const [index, contributor] of (state.leaderboard ?? []).entries()) {
     const row = document.createElement("li");
-    const rewardEligible = index < 10;
-    row.classList.toggle("world-boss-leaderboard-top-ten", rewardEligible);
+    const rankTag = ["Godly", "Mythical", "Epic"][index] ?? (index < 10 ? "Common" : null);
+    row.classList.toggle("world-boss-leaderboard-top-ten", rankTag !== null);
+    if (rankTag) row.dataset.rankTag = rankTag;
     const pet = document.createElement("span");
     pet.textContent = contributor.nickname;
     const damage = document.createElement("strong");
     damage.textContent = `${Number(contributor.damage).toLocaleString()} dmg`;
     row.setAttribute(
       "aria-label",
-      `${index + 1}. ${contributor.nickname}, ${damage.textContent}${rewardEligible ? ", top 10 reward position" : ""}`,
+      `${index + 1}. ${contributor.nickname}, ${damage.textContent}${rankTag ? `, ${rankTag} tag` : ""}`,
     );
     row.append(pet, damage);
     worldBossLeaderboard.append(row);
