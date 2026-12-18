@@ -3267,7 +3267,7 @@ async function useSelectedInventoryItem() {
       ? `${resultMessage} Inventory refresh failed: ${refreshError.message}`
       : resultMessage;
   }
-  inventoryUseButton.disabled = false;
+  inventoryUseQuantity.value = "1";
   renderInventory();
 }
 
