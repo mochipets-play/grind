@@ -5,6 +5,7 @@ const publicKey =
   Deno.env.get("SUPABASE_ANON_KEY") ?? Deno.env.get("SUPABASE_PUBLISHABLE_KEY");
 const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
 const allowedOrigins = new Set([
+  "https://mochipets-worldph.github.io",
   "https://mochiph-pets.github.io",
   "https://mochi-phpets.github.io",
   "https://ph-mochipets.github.io",
