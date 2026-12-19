@@ -3568,7 +3568,7 @@ body.has-world-boss-victory .page {
   color: #f2e8ec;
   background: #19161c;
   --ink: #f2e8ec;
-  --muted: #bcaeb7;
+  --muted: #c8bbc5;
   --rose: #e9938c;
   --rose-dark: #f0aaa3;
   --cream: #19161c;
@@ -3736,6 +3736,110 @@ body.has-world-boss-victory .page {
 
 :root[data-theme="dark"] .status--success {
   color: #9cdaa8;
+}
+
+:root[data-theme="dark"] .pet-info-dialog,
+:root[data-theme="dark"] .world-boss-dialog,
+:root[data-theme="dark"] .withdrawal-dialog,
+:root[data-theme="dark"] .guide-panel {
+  border-color: #514651;
+  background-color: #26222b;
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .pet-info-stats div,
+:root[data-theme="dark"] .world-boss-pet-option,
+:root[data-theme="dark"] .world-boss-leaderboard li.world-boss-leaderboard-top-ten,
+:root[data-theme="dark"] .guide-close,
+:root[data-theme="dark"] .support-chat-close,
+:root[data-theme="dark"] .support-conversation-button,
+:root[data-theme="dark"] .admin-self-points,
+:root[data-theme="dark"] .withdrawal-form,
+:root[data-theme="dark"] .withdrawal-history {
+  border-color: #514651;
+  background-color: #302a34;
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .support-conversation-button.is-selected {
+  border-color: #a77bbd;
+  background-color: #3a303b;
+}
+
+:root[data-theme="dark"] .header-note,
+:root[data-theme="dark"] .eyebrow,
+:root[data-theme="dark"] .password-help,
+:root[data-theme="dark"] .auth-note,
+:root[data-theme="dark"] .form-field label,
+:root[data-theme="dark"] .proof-upload-form label,
+:root[data-theme="dark"] .pet-card-level,
+:root[data-theme="dark"] .member-meta,
+:root[data-theme="dark"] .withdrawal-request-details {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .toggle-password,
+:root[data-theme="dark"] .proof-review-link {
+  color: var(--rose-dark);
+}
+
+:root[data-theme="dark"] .pet-card h4,
+:root[data-theme="dark"] .member-email,
+:root[data-theme="dark"] .withdrawal-form h4,
+:root[data-theme="dark"] .withdrawal-slip-shop h4,
+:root[data-theme="dark"] .withdrawal-history h4 {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .withdrawal-form label {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .pet-card-meta,
+:root[data-theme="dark"] .member-points,
+:root[data-theme="dark"] .points-balance strong,
+:root[data-theme="dark"] .referral-coins-balance strong,
+:root[data-theme="dark"] .referral-coins {
+  color: #e5c998;
+}
+
+:root[data-theme="dark"] .inventory-quantity {
+  background: #3a322c;
+  color: #e5c998;
+}
+
+:root[data-theme="dark"] .pet-card-faint-status,
+:root[data-theme="dark"] .points-history-amount--spent {
+  color: #ff9a9f;
+}
+
+:root[data-theme="dark"] .points-history-amount--gain {
+  color: #9cdaa8;
+}
+
+:root[data-theme="dark"] .withdrawal-claim-amount,
+:root[data-theme="dark"] .withdrawal-request-heading {
+  color: #a9d2ff;
+}
+
+:root[data-theme="dark"] .support-message strong {
+  color: #d7b7ef;
+}
+
+:root[data-theme="dark"] .guide-panel h3 {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .guide-panel > p:not(.guide-progress) {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .admin-self-points h4 {
+  color: #e5c998;
+}
+
+:root[data-theme="dark"] .pet-active-toggle {
+  color: var(--muted);
 }
 
 @media (prefers-reduced-motion: reduce) {
