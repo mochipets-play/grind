@@ -638,6 +638,18 @@
                       <button id="admin-world-boss-attack-now" class="member-action member-action--points" type="button">Trigger attack now</button>
                       <button id="admin-world-boss-earthquake-now" class="member-action member-action--points" type="button">Use Earthquake now (repeatable)</button>
                     </div>
+                    <h4>Revive World Boss pets</h4>
+                    <p class="pet-section-note">Restore fainted pets from this week's raid to full HP without using Revive Pills. Choose one member or revive pets for everyone.</p>
+                    <label class="points-history-filter">
+                      <span>Member</span>
+                      <select id="admin-world-boss-member" class="member-points-input">
+                        <option value="">All members</option>
+                      </select>
+                    </label>
+                    <div class="member-points-form admin-world-boss-manual-actions">
+                      <button id="admin-world-boss-revive-selected" class="member-action member-action--points" type="button" disabled>Revive selected member's pets</button>
+                      <button id="admin-world-boss-revive-all" class="member-action member-action--points" type="button">Revive all members' pets</button>
+                    </div>
                     <button id="admin-world-boss-reopen" class="member-action member-action--points" type="button" disabled>Reopen defeated raid</button>
                     <p id="admin-world-boss-status" class="status" role="status" aria-live="polite"></p>
                   </section>

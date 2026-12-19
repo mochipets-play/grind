@@ -1482,8 +1482,32 @@ Deno.serve(async (request) => {
       action === "world_boss_admin_reopen" ||
       action === "world_boss_admin_settings" ||
       action === "world_boss_admin_attack_now" ||
-      action === "world_boss_admin_earthquake_now"
+      action === "world_boss_admin_earthquake_now" ||
+      action === "world_boss_admin_revive_pets"
     ) {
+      if (action === "world_boss_admin_revive_pets") {
+        const profileId = input.profileId ?? null;
+        if (profileId !== null && (typeof profileId !== "string" || !isUuid(profileId))) {
+          return respond(400, { error: "Choose a valid member account." }, origin);
+        }
+
+        const { data, error } = await adminClient.rpc("admin_revive_world_boss_pets", {
+          p_admin_id: authorization.adminId,
+          p_profile_id: profileId,
+        });
+        if (error) {
+          const message = petActionError(error, [
+            "Approved administrator required",
+            "Approved member required",
+            "Current World Boss could not be loaded",
+          ]);
+          if (message) return respond(400, { error: message }, origin);
+          console.error("World Boss pet revival failed", error.code);
+          return respond(500, { error: "Could not revive World Boss pets." }, origin);
+        }
+        return respond(200, data as Record<string, unknown>, origin);
+      }
+
       let amount = 0;
       if (action === "world_boss_admin_adjust") {
         amount = Number(input.amount);

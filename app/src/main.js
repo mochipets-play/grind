@@ -89,6 +89,9 @@ const adminWorldBossEarthquakeMinPercent = document.querySelector("#admin-world-
 const adminWorldBossSaveControls = document.querySelector("#admin-world-boss-save-controls");
 const adminWorldBossAttackNow = document.querySelector("#admin-world-boss-attack-now");
 const adminWorldBossEarthquakeNow = document.querySelector("#admin-world-boss-earthquake-now");
+const adminWorldBossMember = document.querySelector("#admin-world-boss-member");
+const adminWorldBossReviveSelected = document.querySelector("#admin-world-boss-revive-selected");
+const adminWorldBossReviveAll = document.querySelector("#admin-world-boss-revive-all");
 const adminWorldBossStatus = document.querySelector("#admin-world-boss-status");
 const authStatus = document.querySelector("#auth-status");
 const accountStatus = document.querySelector("#account-status");
@@ -294,6 +297,14 @@ adminWorldBossAdd.addEventListener("click", () => void adjustWorldBossHp(1));
 adminWorldBossReopen.addEventListener("click", () => void reopenWorldBoss());
 adminWorldBossAttackNow.addEventListener("click", () => void triggerWorldBossControl("world_boss_admin_attack_now"));
 adminWorldBossEarthquakeNow.addEventListener("click", () => void triggerWorldBossControl("world_boss_admin_earthquake_now"));
+adminWorldBossMember.addEventListener("change", () => {
+  adminWorldBossReviveSelected.disabled =
+    !adminWorldBossMember.value || adminWorldBossRequestInFlight;
+});
+adminWorldBossReviveSelected.addEventListener("click", () => {
+  void reviveWorldBossPets(adminWorldBossMember.value);
+});
+adminWorldBossReviveAll.addEventListener("click", () => void reviveWorldBossPets());
 worldBossLauncher.addEventListener("click", () => {
   if (!worldBossDialog.open) {
     worldBossDialog.showModal();
@@ -3076,6 +3087,8 @@ function scheduleWorldBossRefresh() {
 
 async function loadAdminWorldBoss(statusMessage = "", statusKind = "") {
   if (!supabase || adminPanel.hidden) return false;
+  populateAdminMemberFilter(adminWorldBossMember, adminApprovedMembers);
+  adminWorldBossReviveSelected.disabled = !adminWorldBossMember.value;
   try {
     const state = await invokeAccountAdmin({ action: "world_boss_admin_state" });
     const resetAt =
@@ -3190,6 +3203,44 @@ async function triggerWorldBossControl(action) {
     await loadAdminWorldBoss();
   } finally {
     adminWorldBossRequestInFlight = false;
+  }
+}
+
+async function reviveWorldBossPets(profileId = null) {
+  if (!supabase || adminWorldBossRequestInFlight) return;
+
+  const memberName = adminWorldBossMember.selectedOptions[0]?.textContent ?? "the selected member";
+  const confirmation = profileId
+    ? `Revive all fainted World Boss pets for ${memberName}? They will return at full HP without using Revive Pills.`
+    : "Revive all fainted World Boss pets for every member? They will return at full HP without using Revive Pills.";
+  if (!window.confirm(confirmation)) return;
+
+  adminWorldBossRequestInFlight = true;
+  adminWorldBossReviveSelected.disabled = true;
+  adminWorldBossReviveAll.disabled = true;
+  showStatus(adminWorldBossStatus, "Reviving fainted World Boss pets…");
+  try {
+    const result = await invokeAccountAdmin({
+      action: "world_boss_admin_revive_pets",
+      profileId,
+    });
+    const revivedCount = Number(result.revivedCount);
+    if (!Number.isSafeInteger(revivedCount) || revivedCount < 0) {
+      throw new Error("The World Boss revive request returned an invalid result.");
+    }
+    const scope = profileId ? ` for ${memberName}` : " for all members";
+    const statusMessage = revivedCount
+      ? `${revivedCount} fainted World Boss pet${revivedCount === 1 ? "" : "s"} revived${scope}.`
+      : `No fainted World Boss pets found${scope}.`;
+    await loadAdminWorldBoss(statusMessage, "success");
+    if (worldBossDialog.open) await loadWorldBoss();
+  } catch (error) {
+    showStatus(adminWorldBossStatus, error.message, "error");
+    await loadAdminWorldBoss();
+  } finally {
+    adminWorldBossRequestInFlight = false;
+    adminWorldBossReviveSelected.disabled = !adminWorldBossMember.value;
+    adminWorldBossReviveAll.disabled = false;
   }
 }
 
@@ -4391,6 +4442,8 @@ async function loadMembers() {
     populateAdminMemberFilter(adminApprovalsUser, pendingMembers);
     populateAdminMemberFilter(adminMembersUser, approvedMembers);
     populateAdminMemberFilter(adminBannedUser, bannedMembers);
+    populateAdminMemberFilter(adminWorldBossMember, approvedMembers);
+    adminWorldBossReviveSelected.disabled = !adminWorldBossMember.value;
     renderFilteredAdminMemberList(
       pendingMembersList,
       pendingMembers,
