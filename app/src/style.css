@@ -3842,6 +3842,43 @@ body.has-world-boss-victory .page {
   color: var(--muted);
 }
 
+body.world-boss-earthquake-active,
+body.world-boss-earthquake-active dialog[open] {
+  animation: world-boss-earthquake-shake 900ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  transform-origin: center center;
+}
+
+@keyframes world-boss-earthquake-shake {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  10% {
+    transform: translate3d(-7px, -2px, 0) rotate(-0.2deg);
+  }
+  20% {
+    transform: translate3d(6px, 2px, 0) rotate(0.2deg);
+  }
+  30% {
+    transform: translate3d(-5px, 1px, 0) rotate(-0.15deg);
+  }
+  40% {
+    transform: translate3d(5px, -1px, 0) rotate(0.15deg);
+  }
+  50% {
+    transform: translate3d(-3px, 1px, 0);
+  }
+  60% {
+    transform: translate3d(3px, -1px, 0);
+  }
+  70% {
+    transform: translate3d(-2px, 0, 0);
+  }
+  80% {
+    transform: translate3d(2px, 0, 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -3850,5 +3887,10 @@ body.has-world-boss-victory .page {
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-duration: 0.01ms !important;
+  }
+
+  body.world-boss-earthquake-active,
+  body.world-boss-earthquake-active dialog[open] {
+    animation: none !important;
   }
 }

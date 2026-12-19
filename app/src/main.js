@@ -370,6 +370,7 @@ let worldBossState = null;
 let petInfoOwnedPetId = null;
 let petInfoSelectedStat = null;
 let worldBossPollTimer = null;
+let worldBossEarthquakeTimer = null;
 let worldBossLeaderboardTimer = null;
 let nextWorldBossLeaderboardReset = 0;
 let worldBossAnnouncementTimer = null;
@@ -2938,6 +2939,28 @@ function renderWorldBoss() {
   scheduleWorldBossRefresh();
 }
 
+function updateWorldBossState(nextState) {
+  const previousState = worldBossState;
+  worldBossState = nextState;
+  if (
+    previousState &&
+    previousState.weekStartsAt === nextState.weekStartsAt &&
+    !previousState.earthquakeTriggered &&
+    nextState.earthquakeTriggered
+  ) {
+    document.body.classList.remove("world-boss-earthquake-active");
+    void document.body.offsetWidth;
+    document.body.classList.add("world-boss-earthquake-active");
+    if (worldBossEarthquakeTimer !== null) {
+      window.clearTimeout(worldBossEarthquakeTimer);
+    }
+    worldBossEarthquakeTimer = window.setTimeout(() => {
+      document.body.classList.remove("world-boss-earthquake-active");
+      worldBossEarthquakeTimer = null;
+    }, 900);
+  }
+}
+
 function getNextPhilippinesLeaderboardReset(now = new Date()) {
   const parts = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Manila",
@@ -3217,7 +3240,7 @@ async function loadWorldBoss() {
   if (!supabase || !signedInUserId) return false;
   try {
     const previousReward = Number(worldBossState?.rewardPoints) || 0;
-    worldBossState = await invokeAccountAdmin({ action: "world_boss_state" });
+    updateWorldBossState(await invokeAccountAdmin({ action: "world_boss_state" }));
     renderWorldBoss();
     if (petInfoDialog.open && petInfoOwnedPetId) {
       const selectedPet = ownedPetCache.find((pet) => pet.id === petInfoOwnedPetId);
@@ -3243,10 +3266,10 @@ async function joinWorldBoss() {
   worldBossStatus.textContent =
     `Sending ${ownedPetIds.length} pet${ownedPetIds.length === 1 ? "" : "s"} into battle…`;
   try {
-    worldBossState = await invokeAccountAdmin({
+    updateWorldBossState(await invokeAccountAdmin({
       action: "join_world_boss_pets",
       ownedPetIds,
-    });
+    }));
     renderWorldBoss();
   } catch (error) {
     worldBossStatus.textContent = error.message;
@@ -3260,10 +3283,10 @@ async function reviveOwnedPet(ownedPetId, button) {
   worldBossStatus.textContent = "Using a Revive Pill…";
   petEarningsStatus.textContent = "Using a Revive Pill…";
   try {
-    worldBossState = await invokeAccountAdmin({
+    updateWorldBossState(await invokeAccountAdmin({
       action: "use_world_boss_revive_pill",
       ownedPetId,
-    });
+    }));
     await Promise.all([loadInventory(), loadOwnedPets()]);
     renderWorldBoss();
     petEarningsStatus.textContent = "Your pet has been revived and can earn MochiPoints again.";
