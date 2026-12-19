@@ -62,6 +62,7 @@ const guidePrevious = document.querySelector("#guide-previous");
 const guideNext = document.querySelector("#guide-next");
 const adminSupportStatus = document.querySelector("#admin-support-status");
 const adminSupportConversations = document.querySelector("#admin-support-conversations");
+const adminSupportMember = document.querySelector("#admin-support-member");
 const adminSupportMessages = document.querySelector("#admin-support-messages");
 const adminSupportThreadTitle = document.querySelector("#admin-support-thread-title");
 const adminSupportThreadStatus = document.querySelector("#admin-support-thread-status");
@@ -98,12 +99,15 @@ const approvedMembersList = document.querySelector("#approved-members-list");
 const bannedMembersList = document.querySelector("#banned-members-list");
 const adminRecipientsList = document.querySelector("#admin-recipients-list");
 const adminWithdrawalsList = document.querySelector("#admin-withdrawals-list");
+const adminWithdrawalsUser = document.querySelector("#admin-withdrawals-user");
 const pendingWithdrawalCount = document.querySelector("#pending-withdrawal-count");
 const pendingMemberCount = document.querySelector("#pending-member-count");
 const approvedMemberCount = document.querySelector("#approved-member-count");
 const bannedMemberCount = document.querySelector("#banned-member-count");
 const refreshMembersButton = document.querySelector("#refresh-members");
 const adminMembersUser = document.querySelector("#admin-members-user");
+const adminApprovalsUser = document.querySelector("#admin-approvals-user");
+const adminBannedUser = document.querySelector("#admin-banned-user");
 const submitButton = document.querySelector("#submit-button");
 const submitLabel = document.querySelector("#submit-label");
 const loginTab = document.querySelector("#login-tab");
@@ -346,6 +350,7 @@ let selectedSupportConversationId = null;
 let supportThreadRequestId = 0;
 let supportConversationRequestId = 0;
 let adminSupportThreadRequestId = 0;
+let adminSupportConversationsCache = [];
 let inventoryItems = [];
 let selectedInventoryItemType = null;
 let inventoryActionInProgress = false;
@@ -354,7 +359,11 @@ let ownedPetCache = [];
 let activeExpedition = null;
 let activeIncubation = null;
 let equippedDecor = [];
+let adminMembers = [];
 let adminApprovedMembers = [];
+let adminPendingMembers = [];
+let adminBannedMembers = [];
+let adminWithdrawalRequests = [];
 let currentTheme = "light";
 let themePreferenceUnavailable = false;
 try {
@@ -2293,47 +2302,13 @@ async function loadSupportConversations() {
       adminPanel.hidden ||
       document.querySelector("#admin-support-panel").hidden
     ) return false;
-    adminSupportConversations.replaceChildren();
-    const conversations = result.conversations ?? [];
-    if (!conversations.length) {
-      const empty = document.createElement("li");
-      empty.className = "support-messages-empty";
-      empty.textContent = "No support messages yet.";
-      adminSupportConversations.append(empty);
-    }
-    for (const conversation of conversations) {
-      const item = document.createElement("li");
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "support-conversation-button";
-      button.classList.toggle(
-        "is-selected",
-        conversation.id === selectedSupportConversationId,
-      );
-      const title = document.createElement("strong");
-      title.textContent =
-        conversation.member?.nickname || conversation.member?.email || "Member account";
-      const email = document.createElement("span");
-      email.className = "support-conversation-email";
-      email.textContent = conversation.member?.email ?? "";
-      const latest = document.createElement("span");
-      latest.className = "support-conversation-preview";
-      latest.textContent = conversation.latestMessage?.message ?? "No messages";
-      const status = document.createElement("span");
-      status.className = "support-conversation-status";
-      status.textContent = conversation.status === "resolved" ? "Resolved" : "Open";
-      const time = document.createElement("time");
-      time.dateTime = conversation.updated_at;
-      time.textContent = new Date(conversation.updated_at).toLocaleString();
-      button.append(title, email, status, latest, time);
-      button.addEventListener("click", () => {
-        selectedSupportConversationId = conversation.id;
-        void loadAdminSupportThread();
-        void loadSupportConversations();
-      });
-      item.append(button);
-      adminSupportConversations.append(item);
-    }
+    adminSupportConversationsCache = result.conversations ?? [];
+    const supportMembers = adminSupportConversationsCache.map((conversation) => ({
+      ...conversation.member,
+      id: conversation.profile_id ?? conversation.member?.id,
+    })).filter((member) => member.id);
+    populateAdminMemberFilter(adminSupportMember, supportMembers);
+    const conversations = adminSupportConversationsCache;
     if (
       selectedSupportConversationId &&
       !conversations.some((conversation) => conversation.id === selectedSupportConversationId)
@@ -2345,10 +2320,82 @@ async function loadSupportConversations() {
       adminSupportThreadStatus.hidden = true;
       adminSupportResolve.hidden = true;
     }
+    renderFilteredSupportConversations();
     return true;
   } catch (error) {
     showStatus(adminSupportStatus, error.message, "error");
     return false;
+  }
+}
+
+function renderFilteredSupportConversations() {
+  const selectedMemberId = adminSupportMember.value;
+  const conversations = selectedMemberId
+    ? adminSupportConversationsCache.filter(
+      (conversation) => conversation.profile_id === selectedMemberId,
+    )
+    : adminSupportConversationsCache;
+  if (
+    selectedSupportConversationId &&
+    !conversations.some((conversation) => conversation.id === selectedSupportConversationId)
+  ) {
+    selectedSupportConversationId = conversations[0]?.id ?? null;
+    if (selectedSupportConversationId) {
+      void loadAdminSupportThread();
+    } else {
+      adminSupportMessages.replaceChildren();
+      adminSupportReplyForm.hidden = true;
+      adminSupportThreadTitle.textContent = "Select a conversation";
+      adminSupportThreadStatus.hidden = true;
+      adminSupportResolve.hidden = true;
+    }
+  } else if (!selectedSupportConversationId && selectedMemberId && conversations.length) {
+    selectedSupportConversationId = conversations[0].id;
+    void loadAdminSupportThread();
+  }
+
+  adminSupportConversations.replaceChildren();
+  if (!conversations.length) {
+    const empty = document.createElement("li");
+    empty.className = "support-messages-empty";
+    empty.textContent = selectedMemberId
+      ? "No support conversations for this member."
+      : "No support messages yet.";
+    adminSupportConversations.append(empty);
+    return;
+  }
+  for (const conversation of conversations) {
+    const item = document.createElement("li");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "support-conversation-button";
+    button.classList.toggle(
+      "is-selected",
+      conversation.id === selectedSupportConversationId,
+    );
+    const title = document.createElement("strong");
+    title.textContent =
+      conversation.member?.nickname || conversation.member?.email || "Member account";
+    const email = document.createElement("span");
+    email.className = "support-conversation-email";
+    email.textContent = conversation.member?.email ?? "";
+    const latest = document.createElement("span");
+    latest.className = "support-conversation-preview";
+    latest.textContent = conversation.latestMessage?.message ?? "No messages";
+    const status = document.createElement("span");
+    status.className = "support-conversation-status";
+    status.textContent = conversation.status === "resolved" ? "Resolved" : "Open";
+    const time = document.createElement("time");
+    time.dateTime = conversation.updated_at;
+    time.textContent = new Date(conversation.updated_at).toLocaleString();
+    button.append(title, email, status, latest, time);
+    button.addEventListener("click", () => {
+      selectedSupportConversationId = conversation.id;
+      void loadAdminSupportThread();
+      void loadSupportConversations();
+    });
+    item.append(button);
+    adminSupportConversations.append(item);
   }
 }
 
@@ -4333,30 +4380,35 @@ async function loadMembers() {
     const pendingMembers = result.members.filter((member) => member.status === "pending");
     const approvedMembers = result.members.filter((member) => member.status === "approved");
     const bannedMembers = result.members.filter((member) => member.status === "banned");
+    adminMembers = result.members;
+    adminPendingMembers = pendingMembers;
     adminApprovedMembers = approvedMembers;
-    const selectedMemberId = adminMembersUser.value;
-    adminMembersUser.replaceChildren();
-    const allMembersOption = document.createElement("option");
-    allMembersOption.value = "";
-    allMembersOption.textContent = "All members";
-    adminMembersUser.append(allMembersOption);
-    for (const member of approvedMembers) {
-      const option = document.createElement("option");
-      option.value = member.id;
-      option.textContent = member.nickname
-        ? `${member.nickname} · ${member.email}`
-        : member.email;
-      adminMembersUser.append(option);
-    }
-    adminMembersUser.value = selectedMemberId;
-    if (adminMembersUser.value !== selectedMemberId) {
-      adminMembersUser.value = "";
-    }
-    renderAdminMemberList(pendingMembersList, pendingMembers, "No accounts awaiting approval.");
+    adminBannedMembers = bannedMembers;
+    populateAdminMemberFilter(adminApprovalsUser, pendingMembers);
+    populateAdminMemberFilter(adminMembersUser, approvedMembers);
+    populateAdminMemberFilter(adminBannedUser, bannedMembers);
+    renderFilteredAdminMemberList(
+      pendingMembersList,
+      pendingMembers,
+      adminApprovalsUser,
+      "No accounts awaiting approval.",
+    );
     renderFilteredAdminMembers();
-    renderAdminMemberList(bannedMembersList, bannedMembers, "No banned accounts.");
+    renderFilteredAdminMemberList(
+      bannedMembersList,
+      bannedMembers,
+      adminBannedUser,
+      "No banned accounts.",
+    );
     renderAdminRecipientList(result.adminRecipients ?? []);
-    renderAdminWithdrawals(withdrawals.requests ?? []);
+    adminWithdrawalRequests = withdrawals.requests ?? [];
+    const withdrawalMembers = adminWithdrawalRequests.map((request) => ({
+      id: request.profile_id,
+      email: request.email,
+      nickname: adminMembers.find((member) => member.id === request.profile_id)?.nickname,
+    })).filter((member) => member.id);
+    populateAdminMemberFilter(adminWithdrawalsUser, withdrawalMembers);
+    renderFilteredAdminWithdrawals();
     adminShopItemList.replaceChildren();
     const listedShopItems = shopItems.items ?? [];
     updateShopItemCreateOptions(listedShopItems);
@@ -4387,14 +4439,46 @@ async function loadMembers() {
 }
 
 function renderFilteredAdminMembers() {
-  const selectedMemberId = adminMembersUser.value;
-  const members = selectedMemberId
-    ? adminApprovedMembers.filter((member) => member.id === selectedMemberId)
-    : adminApprovedMembers;
-  renderAdminMemberList(
+  renderFilteredAdminMemberList(
     approvedMembersList,
-    members,
-    selectedMemberId ? "No approved member matches this selection." : "No approved members yet.",
+    adminApprovedMembers,
+    adminMembersUser,
+    "No approved members yet.",
+  );
+}
+
+function populateAdminMemberFilter(select, members) {
+  const selectedMemberId = select.value;
+  const membersById = new Map(
+    members
+      .filter((member) => typeof member.id === "string" && member.id)
+      .map((member) => [member.id, member]),
+  );
+  select.replaceChildren();
+  const allMembersOption = document.createElement("option");
+  allMembersOption.value = "";
+  allMembersOption.textContent = "All members";
+  select.append(allMembersOption);
+  for (const member of membersById.values()) {
+    const option = document.createElement("option");
+    option.value = member.id;
+    option.textContent = member.nickname
+      ? `${member.nickname} · ${member.email}`
+      : member.email || "Member account";
+    select.append(option);
+  }
+  select.value = membersById.has(selectedMemberId) ? selectedMemberId : "";
+}
+
+function renderFilteredAdminMemberList(container, members, select, emptyMessage) {
+  const selectedMemberId = select.value;
+  const filteredMembers = selectedMemberId
+    ? members.filter((member) => member.id === selectedMemberId)
+    : members;
+  renderAdminMemberList(
+    container,
+    filteredMembers,
+    selectedMemberId ? "No member matches this selection." : emptyMessage,
   );
 }
 
@@ -4424,6 +4508,14 @@ function renderAdminRecipientList(recipients) {
   for (const recipient of recipients) {
     adminRecipientsList.append(createAdminRecipientCard(recipient));
   }
+}
+
+function renderFilteredAdminWithdrawals() {
+  const selectedMemberId = adminWithdrawalsUser.value;
+  const requests = selectedMemberId
+    ? adminWithdrawalRequests.filter((request) => request.profile_id === selectedMemberId)
+    : adminWithdrawalRequests;
+  renderAdminWithdrawals(requests);
 }
 
 function renderAdminWithdrawals(requests) {
@@ -4715,6 +4807,20 @@ loginTab.addEventListener("click", () => setMode("login"));
 registerTab.addEventListener("click", () => setMode("register"));
 refreshMembersButton.addEventListener("click", loadMembers);
 adminMembersUser.addEventListener("change", renderFilteredAdminMembers);
+adminApprovalsUser.addEventListener("change", () => renderFilteredAdminMemberList(
+  pendingMembersList,
+  adminPendingMembers,
+  adminApprovalsUser,
+  "No accounts awaiting approval.",
+));
+adminBannedUser.addEventListener("change", () => renderFilteredAdminMemberList(
+  bannedMembersList,
+  adminBannedMembers,
+  adminBannedUser,
+  "No banned accounts.",
+));
+adminWithdrawalsUser.addEventListener("change", renderFilteredAdminWithdrawals);
+adminSupportMember.addEventListener("change", renderFilteredSupportConversations);
 refreshPointsHistoryButton.addEventListener("click", () => void loadPointsHistory());
 refreshAdminPointsHistoryButton.addEventListener("click", () => void loadAdminPointsHistory());
 adminPointsHistoryUser.addEventListener("change", () => void loadAdminPointsHistory());

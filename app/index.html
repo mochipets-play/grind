@@ -447,6 +447,12 @@
                 </nav>
                 <section id="admin-approvals-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-approvals-tab">
                   <p class="pet-section-note">Review accounts waiting for approval.</p>
+                  <label class="points-history-filter">
+                    <span>Member</span>
+                    <select id="admin-approvals-user" class="member-points-input">
+                      <option value="">All members</option>
+                    </select>
+                  </label>
                   <div id="pending-members-list" class="members-list"></div>
                 </section>
                 <section id="admin-members-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-members-tab" hidden>
@@ -466,6 +472,12 @@
                 </section>
                 <section id="admin-banned-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-banned-tab" hidden>
                   <p class="pet-section-note">Banned accounts cannot sign in. You can unban and approve an account here.</p>
+                  <label class="points-history-filter">
+                    <span>Member</span>
+                    <select id="admin-banned-user" class="member-points-input">
+                      <option value="">All members</option>
+                    </select>
+                  </label>
                   <div id="banned-members-list" class="members-list"></div>
                 </section>
                 <section id="admin-shop-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-shop-tab" hidden>
@@ -553,6 +565,12 @@
                         <h4 id="admin-support-conversations-title">Conversations</h4>
                         <button id="refresh-support-conversations" class="member-action member-action--points" type="button">Refresh</button>
                       </div>
+                      <label class="points-history-filter">
+                        <span>Member</span>
+                        <select id="admin-support-member" class="member-points-input">
+                          <option value="">All members</option>
+                        </select>
+                      </label>
                       <p id="admin-support-status" class="status" role="status" aria-live="polite"></p>
                       <ul id="admin-support-conversations" class="support-conversations"></ul>
                     </section>
@@ -573,6 +591,12 @@
                 </section>
                 <section id="admin-withdrawals-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-withdrawals-tab" hidden>
                   <p class="pet-section-note">Review GCash requests. Approving deducts the listed MochiPoints and slips; mark paid only after sending the GCash payment.</p>
+                  <label class="points-history-filter">
+                    <span>Member</span>
+                    <select id="admin-withdrawals-user" class="member-points-input">
+                      <option value="">All members</option>
+                    </select>
+                  </label>
                   <div id="admin-withdrawals-list" class="members-list"></div>
                 </section>
                 <section id="admin-world-boss-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-world-boss-tab" hidden>
