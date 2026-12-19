@@ -2992,8 +2992,10 @@ function updateWorldBossState(nextState) {
   if (
     previousState &&
     previousState.weekStartsAt === nextState.weekStartsAt &&
-    !previousState.earthquakeTriggered &&
-    nextState.earthquakeTriggered
+    nextState.earthquakeTriggered &&
+    (nextState.earthquakeTriggeredAt
+      ? previousState.earthquakeTriggeredAt !== nextState.earthquakeTriggeredAt
+      : !previousState.earthquakeTriggered)
   ) {
     document.body.classList.remove("world-boss-earthquake-active");
     void document.body.offsetWidth;
@@ -3092,7 +3094,7 @@ async function loadAdminWorldBoss(statusMessage = "", statusKind = "") {
     adminWorldBossSubtract.disabled = state.defeated;
     adminWorldBossAdd.disabled = state.defeated;
     adminWorldBossAttackNow.disabled = state.defeated;
-    adminWorldBossEarthquakeNow.disabled = state.defeated || state.earthquakeTriggered;
+    adminWorldBossEarthquakeNow.disabled = state.defeated;
     adminWorldBossSaveControls.disabled = false;
     if (statusMessage) showStatus(adminWorldBossStatus, statusMessage, statusKind);
     return true;
@@ -3177,10 +3179,12 @@ async function triggerWorldBossControl(action) {
     await loadAdminWorldBoss(
       action === "world_boss_admin_attack_now"
         ? "Boss attack triggered."
-        : "Earthquake used. It cannot be used again this raid.",
+        : "Earthquake triggered. Admins can use it again while the raid is active.",
       "success",
     );
-    if (worldBossDialog.open) await loadWorldBoss();
+    if (worldBossDialog.open || action === "world_boss_admin_earthquake_now") {
+      await loadWorldBoss();
+    }
   } catch (error) {
     showStatus(adminWorldBossStatus, error.message, "error");
     await loadAdminWorldBoss();

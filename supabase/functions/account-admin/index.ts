@@ -845,6 +845,15 @@ Deno.serve(async (request) => {
           console.error("World Boss returned an invalid week start");
           return respond(500, { error: "Could not update the World Boss." }, origin);
         }
+        const { data: earthquakeEvent, error: earthquakeEventError } = await adminClient
+          .from("world_boss_events")
+          .select("earthquake_triggered_at")
+          .eq("week_start", weekStart)
+          .maybeSingle();
+        if (earthquakeEventError) {
+          console.error("World Boss earthquake timestamp lookup failed", earthquakeEventError.code);
+          return respond(500, { error: "Could not load World Boss earthquake status." }, origin);
+        }
 
         const participants: Array<{
           profile_id: string;
@@ -934,6 +943,7 @@ Deno.serve(async (request) => {
           200,
           {
             ...bossState,
+            earthquakeTriggeredAt: earthquakeEvent?.earthquake_triggered_at ?? null,
             leaderboardWeekStart,
             nickname: nicknameByProfileId.get(user.userId) ?? null,
             userPets: Array.isArray(bossState.userPets)
@@ -1556,7 +1566,6 @@ Deno.serve(async (request) => {
           "Only a defeated World Boss can be reopened",
           "Cannot attack with a defeated World Boss",
           "No living raid pet is available for the boss attack",
-          "Earthquake has already been used this week",
           "Cannot use Earthquake after the World Boss is defeated",
           "No living raid pet is available for Earthquake",
           "World Boss settings must be an object",
