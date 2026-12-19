@@ -20,6 +20,7 @@ const worldBossLeaderboardDialogClose = document.querySelector("#world-boss-lead
 const worldBossLeaderboardResetTimer = document.querySelector("#world-boss-leaderboard-reset-timer");
 const petInfoDialog = document.querySelector("#pet-info-dialog");
 const petInfoDialogClose = document.querySelector("#pet-info-dialog-close");
+const petInfoStats = document.querySelector("#pet-info-stats");
 const petInfoImage = document.querySelector("#pet-info-image");
 const petInfoName = document.querySelector("#pet-info-name");
 const petInfoLevel = document.querySelector("#pet-info-level");
@@ -32,6 +33,10 @@ const petInfoStatus = document.querySelector("#pet-info-status");
 const petInfoAllocateAttack = document.querySelector("#pet-info-allocate-attack");
 const petInfoAllocateDefense = document.querySelector("#pet-info-allocate-defense");
 const petInfoAllocateHp = document.querySelector("#pet-info-allocate-hp");
+const petInfoAllocationForm = document.querySelector("#pet-info-allocation-form");
+const petInfoStatQuantity = document.querySelector("#pet-info-stat-quantity");
+const petInfoStatQuantityLabel = document.querySelector("#pet-info-stat-quantity-label");
+const petInfoAllocateSelected = document.querySelector("#pet-info-allocate-selected");
 const accountTabs = Array.from(document.querySelectorAll(".account-tab"));
 const accountTabPanels = Array.from(document.querySelectorAll(".account-tab-panel"));
 const adminTab = document.querySelector("#admin-tab");
@@ -317,9 +322,13 @@ petInfoDialogClose.addEventListener("click", () => petInfoDialog.close());
 petInfoDialog.addEventListener("click", (event) => {
   if (event.target === petInfoDialog) petInfoDialog.close();
 });
-petInfoAllocateAttack.addEventListener("click", () => void allocatePetStat("attack"));
-petInfoAllocateDefense.addEventListener("click", () => void allocatePetStat("defense"));
-petInfoAllocateHp.addEventListener("click", () => void allocatePetStat("hp"));
+petInfoAllocateAttack.addEventListener("click", () => selectPetStat("attack"));
+petInfoAllocateDefense.addEventListener("click", () => selectPetStat("defense"));
+petInfoAllocateHp.addEventListener("click", () => selectPetStat("hp"));
+petInfoAllocationForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  void allocatePetStat();
+});
 
 let mode = "login";
 let supabase;
@@ -359,6 +368,7 @@ themeToggle.checked = currentTheme === "dark";
 themeColorMeta.content = currentTheme === "dark" ? "#19161c" : "#fff8f1";
 let worldBossState = null;
 let petInfoOwnedPetId = null;
+let petInfoSelectedStat = null;
 let worldBossPollTimer = null;
 let worldBossLeaderboardTimer = null;
 let nextWorldBossLeaderboardReset = 0;
@@ -885,41 +895,114 @@ function renderPetInfo(ownedPet) {
   petInfoAllocateAttack.disabled = stats.pointsAvailable < 1;
   petInfoAllocateDefense.disabled = stats.pointsAvailable < 1;
   petInfoAllocateHp.disabled = stats.pointsAvailable < 1;
+  for (const [button, stat] of [
+    [petInfoAllocateAttack, "attack"],
+    [petInfoAllocateDefense, "defense"],
+    [petInfoAllocateHp, "hp"],
+  ]) {
+    button.setAttribute("aria-pressed", String(petInfoSelectedStat === stat));
+  }
+  petInfoStatQuantity.max = String(stats.pointsAvailable);
+  if (stats.pointsAvailable > 0 && Number(petInfoStatQuantity.value) > stats.pointsAvailable) {
+    petInfoStatQuantity.value = String(stats.pointsAvailable);
+  }
+  petInfoAllocationForm.hidden = stats.pointsAvailable < 1 || !petInfoSelectedStat;
 }
 
 function openPetInfo(ownedPet) {
   petInfoOwnedPetId = ownedPet.id;
+  petInfoSelectedStat = null;
   renderPetInfo(ownedPet);
   petInfoStatus.textContent = "";
   if (!petInfoDialog.open) petInfoDialog.showModal();
+  petInfoStats.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
-async function allocatePetStat(stat) {
+function selectPetStat(stat) {
+  const ownedPet = ownedPetCache.find((pet) => pet.id === petInfoOwnedPetId);
+  if (!ownedPet) return;
+  const stats = getPetCombatStats(ownedPet);
+  if (stats.pointsAvailable < 1) return;
+
+  petInfoSelectedStat = stat;
+  const statName = stat === "hp"
+    ? "max HP"
+    : stat === "attack"
+      ? "Attack"
+      : "Defense";
+  petInfoStatQuantityLabel.textContent = `Points to add to ${statName}`;
+  petInfoStatQuantity.min = "1";
+  petInfoStatQuantity.max = String(stats.pointsAvailable);
+  petInfoStatQuantity.value = "1";
+  petInfoAllocationForm.hidden = false;
+  petInfoStatus.textContent = "";
+  petInfoAllocateAttack.setAttribute("aria-pressed", String(stat === "attack"));
+  petInfoAllocateDefense.setAttribute("aria-pressed", String(stat === "defense"));
+  petInfoAllocateHp.setAttribute("aria-pressed", String(stat === "hp"));
+  petInfoStatQuantity.focus();
+}
+
+async function allocatePetStat() {
   const ownedPetId = petInfoOwnedPetId;
-  if (!ownedPetId) return;
-  const buttons = [petInfoAllocateAttack, petInfoAllocateDefense, petInfoAllocateHp];
-  if (buttons.every((button) => button.disabled)) return;
-  buttons.forEach((button) => {
+  const stat = petInfoSelectedStat;
+  const quantity = Number(petInfoStatQuantity.value);
+  const ownedPet = ownedPetCache.find((pet) => pet.id === ownedPetId);
+  if (!ownedPet || !stat) return;
+  const pointsAvailable = getPetCombatStats(ownedPet).pointsAvailable;
+  if (!Number.isInteger(quantity) || quantity < 1 || quantity > pointsAvailable) {
+    petInfoStatus.textContent = `Choose a whole number from 1 to ${pointsAvailable}.`;
+    petInfoStatQuantity.focus();
+    return;
+  }
+
+  const statButtons = [petInfoAllocateAttack, petInfoAllocateDefense, petInfoAllocateHp];
+  statButtons.forEach((button) => {
     button.disabled = true;
   });
-  petInfoStatus.textContent = "Allocating one stat point…";
+  petInfoStatQuantity.disabled = true;
+  petInfoAllocateSelected.disabled = true;
+  let allocated = 0;
+  petInfoStatus.textContent = `Allocating ${quantity} point${quantity === 1 ? "" : "s"}…`;
   try {
-    await invokeAccountAdmin({
-      action: "allocate_pet_stat",
-      ownedPetId,
-      stat,
-    });
+    for (let index = 0; index < quantity; index += 1) {
+      await invokeAccountAdmin({
+        action: "allocate_pet_stat",
+        ownedPetId,
+        stat,
+      });
+      allocated += 1;
+      if (allocated < quantity) {
+        petInfoStatus.textContent = `Adding points… ${allocated}/${quantity}`;
+      }
+    }
     const petsLoaded = await loadOwnedPets();
     if (!petsLoaded) throw new Error(activePetStatus.textContent);
     await loadWorldBoss();
     const updatedPet = ownedPetCache.find((pet) => pet.id === ownedPetId);
     if (!updatedPet) throw new Error("Could not reload your pet after allocating the stat point.");
     renderPetInfo(updatedPet);
-    petInfoStatus.textContent = "Stat point assigned permanently.";
+    petInfoStatus.textContent =
+      `${allocated} stat point${allocated === 1 ? "" : "s"} assigned permanently.`;
   } catch (error) {
-    const selectedPet = ownedPetCache.find((pet) => pet.id === ownedPetId);
-    if (selectedPet) renderPetInfo(selectedPet);
-    petInfoStatus.textContent = error.message;
+    if (allocated > 0) {
+      const petsLoaded = await loadOwnedPets();
+      if (petsLoaded) {
+        await loadWorldBoss();
+        const selectedPet = ownedPetCache.find((pet) => pet.id === ownedPetId);
+        if (selectedPet) renderPetInfo(selectedPet);
+      }
+      petInfoStatus.textContent =
+        `Added ${allocated} of ${quantity} requested point${quantity === 1 ? "" : "s"}. ${error.message}`;
+    } else {
+      const selectedPet = ownedPetCache.find((pet) => pet.id === ownedPetId);
+      if (selectedPet) renderPetInfo(selectedPet);
+      petInfoStatus.textContent = error.message;
+    }
+  } finally {
+    petInfoStatQuantity.disabled = false;
+    petInfoAllocateSelected.disabled = false;
+    const updatedPet = ownedPetCache.find((pet) => pet.id === ownedPetId);
+    if (updatedPet) renderPetInfo(updatedPet);
   }
 }
 

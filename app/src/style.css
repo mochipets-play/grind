@@ -1492,6 +1492,37 @@ body.has-world-boss-victory .page {
   min-height: 42px;
 }
 
+.pet-info-allocation .pet-card-button[aria-pressed="true"] {
+  border-color: #d98b9a;
+  background: #fff0f2;
+  color: #854353;
+}
+
+.pet-info-allocation-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.pet-info-allocation-form label {
+  display: grid;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.pet-info-allocation-form .member-points-input {
+  min-width: 0;
+  width: 100%;
+}
+
+.pet-info-allocation-form .member-action {
+  min-height: 40px;
+}
+
 .world-boss-dialog-close {
   position: sticky;
   z-index: 1;
@@ -3672,6 +3703,12 @@ body.has-world-boss-victory .page {
   border-color: #514651;
   background-color: #302a34;
   color: #eadde3;
+}
+
+:root[data-theme="dark"] .pet-info-allocation .pet-card-button[aria-pressed="true"] {
+  border-color: #a96879;
+  background: #49333e;
+  color: #ffd0d3;
 }
 
 :root[data-theme="dark"] .inventory-card.is-selected {

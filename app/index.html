@@ -632,7 +632,7 @@
           <h3 id="pet-info-name"></h3>
           <p id="pet-info-level" class="pet-section-note"></p>
           <p id="pet-info-earnings" class="pet-section-note"></p>
-          <dl class="pet-info-stats">
+          <dl id="pet-info-stats" class="pet-info-stats">
             <div><dt>Attack</dt><dd id="pet-info-attack"></dd></div>
             <div><dt>Defense</dt><dd id="pet-info-defense"></dd></div>
             <div><dt>HP</dt><dd id="pet-info-hp"></dd></div>
@@ -641,10 +641,17 @@
           <p id="pet-info-points" class="pet-section-note"></p>
           <p class="pet-section-note">Each level above 1 grants one point. Spend it permanently: +10 Attack, +1 Defense, or +10 max HP.</p>
           <div class="pet-info-allocation">
-            <button id="pet-info-allocate-attack" class="pet-card-button" type="button">+10 Attack</button>
-            <button id="pet-info-allocate-defense" class="pet-card-button" type="button">+1 Defense</button>
-            <button id="pet-info-allocate-hp" class="pet-card-button" type="button">+10 max HP</button>
+            <button id="pet-info-allocate-attack" class="pet-card-button" type="button" aria-pressed="false">+10 Attack</button>
+            <button id="pet-info-allocate-defense" class="pet-card-button" type="button" aria-pressed="false">+1 Defense</button>
+            <button id="pet-info-allocate-hp" class="pet-card-button" type="button" aria-pressed="false">+10 max HP</button>
           </div>
+          <form id="pet-info-allocation-form" class="pet-info-allocation-form" hidden>
+            <label for="pet-info-stat-quantity">
+              <span id="pet-info-stat-quantity-label">Points to add</span>
+              <input id="pet-info-stat-quantity" class="member-points-input" type="number" min="1" step="1" value="1" inputmode="numeric" required />
+            </label>
+            <button id="pet-info-allocate-selected" class="member-action member-action--points" type="submit">Add points</button>
+          </form>
           <p id="pet-info-status" class="status" role="status" aria-live="polite"></p>
         </section>
       </dialog>
