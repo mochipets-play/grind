@@ -3844,7 +3844,7 @@ body.has-world-boss-victory .page {
 
 body.world-boss-earthquake-active,
 body.world-boss-earthquake-active dialog[open] {
-  animation: world-boss-earthquake-shake 900ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  animation: world-boss-earthquake-shake 1800ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
   transform-origin: center center;
 }
 

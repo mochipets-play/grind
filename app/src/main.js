@@ -3006,7 +3006,7 @@ function updateWorldBossState(nextState) {
     worldBossEarthquakeTimer = window.setTimeout(() => {
       document.body.classList.remove("world-boss-earthquake-active");
       worldBossEarthquakeTimer = null;
-    }, 900);
+    }, 1800);
   }
 }
 
