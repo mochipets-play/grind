@@ -2309,6 +2309,32 @@ body.has-world-boss-victory .page {
   margin-top: 8px;
 }
 
+.integrity-audit-list {
+  display: grid;
+  gap: 8px;
+  margin: 10px 0 16px;
+  padding: 0;
+  list-style: none;
+}
+
+.integrity-audit-list li {
+  overflow-wrap: anywhere;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--cream);
+  color: var(--ink);
+  font-size: 0.78rem;
+}
+
+.integrity-audit-list__finding {
+  border-color: #e8b3a5 !important;
+}
+
+.integrity-audit-list__empty {
+  color: var(--muted) !important;
+}
+
 .admin-admin-recipients {
   margin-top: 18px;
   padding-top: 14px;

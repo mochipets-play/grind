@@ -444,6 +444,7 @@
                   <button class="admin-section-tab" id="admin-support-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-support-panel" data-admin-section="support">Support</button>
                   <button class="admin-section-tab" id="admin-withdrawals-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-withdrawals-panel" data-admin-section="withdrawals">Withdrawals <span id="pending-withdrawal-count" class="admin-section-count">0</span></button>
                   <button class="admin-section-tab" id="admin-world-boss-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-world-boss-panel" data-admin-section="world-boss">World Boss</button>
+                  <button class="admin-section-tab" id="admin-integrity-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-integrity-panel" data-admin-section="integrity">Integrity</button>
                 </nav>
                 <section id="admin-approvals-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-approvals-tab">
                   <p class="pet-section-note">Review accounts waiting for approval.</p>
@@ -652,6 +653,18 @@
                     </div>
                     <button id="admin-world-boss-reopen" class="member-action member-action--points" type="button" disabled>Reopen defeated raid</button>
                     <p id="admin-world-boss-status" class="status" role="status" aria-live="polite"></p>
+                  </section>
+                </section>
+                <section id="admin-integrity-panel" class="admin-section-panel" role="tabpanel" aria-labelledby="admin-integrity-tab" hidden>
+                  <section class="admin-pet-inventory" aria-labelledby="admin-integrity-title">
+                    <h4 id="admin-integrity-title">Game integrity check</h4>
+                    <p class="pet-section-note">Check server-side inventory, currency, pet, stock, and World Boss data for broken game rules. It reports issues without changing player data; each check is recorded in the audit history.</p>
+                    <button id="admin-integrity-run" class="member-action member-action--points" type="button">Run integrity check</button>
+                    <p id="admin-integrity-status" class="status" role="status" aria-live="polite"></p>
+                    <ul id="admin-integrity-findings" class="integrity-audit-list" aria-live="polite"></ul>
+                    <h4>Recent audited changes</h4>
+                    <p class="pet-section-note">Recent server-side changes to inventory, balances, pets, account approvals, and shop catalog. The actor is shown when the database request provides an authenticated user identity.</p>
+                    <ol id="admin-integrity-events" class="integrity-audit-list"></ol>
                   </section>
                 </section>
               </section>

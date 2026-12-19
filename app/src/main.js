@@ -93,6 +93,10 @@ const adminWorldBossMember = document.querySelector("#admin-world-boss-member");
 const adminWorldBossReviveSelected = document.querySelector("#admin-world-boss-revive-selected");
 const adminWorldBossReviveAll = document.querySelector("#admin-world-boss-revive-all");
 const adminWorldBossStatus = document.querySelector("#admin-world-boss-status");
+const adminIntegrityRun = document.querySelector("#admin-integrity-run");
+const adminIntegrityStatus = document.querySelector("#admin-integrity-status");
+const adminIntegrityFindings = document.querySelector("#admin-integrity-findings");
+const adminIntegrityEvents = document.querySelector("#admin-integrity-events");
 const authStatus = document.querySelector("#auth-status");
 const accountStatus = document.querySelector("#account-status");
 const adminStatus = document.querySelector("#admin-status");
@@ -305,6 +309,7 @@ adminWorldBossReviveSelected.addEventListener("click", () => {
   void reviveWorldBossPets(adminWorldBossMember.value);
 });
 adminWorldBossReviveAll.addEventListener("click", () => void reviveWorldBossPets());
+adminIntegrityRun.addEventListener("click", () => void runGameIntegrityCheck());
 worldBossLauncher.addEventListener("click", () => {
   if (!worldBossDialog.open) {
     worldBossDialog.showModal();
@@ -404,6 +409,7 @@ let guideSteps = [];
 let guideStepIndex = 0;
 let guideTarget = null;
 let adminWorldBossRequestInFlight = false;
+let adminIntegrityCheckInFlight = false;
 
 const gameItemDefinitions = {
   welcome_gift_box: { category: "boxes", glyph: "🎁" },
@@ -3241,6 +3247,79 @@ async function reviveWorldBossPets(profileId = null) {
     adminWorldBossRequestInFlight = false;
     adminWorldBossReviveSelected.disabled = !adminWorldBossMember.value;
     adminWorldBossReviveAll.disabled = false;
+  }
+}
+
+async function runGameIntegrityCheck() {
+  if (!supabase || adminIntegrityCheckInFlight) return;
+
+  adminIntegrityCheckInFlight = true;
+  adminIntegrityRun.disabled = true;
+  showStatus(adminIntegrityStatus, "Checking game data and loading recent audit events…");
+  adminIntegrityFindings.replaceChildren();
+  try {
+    const result = await invokeAccountAdmin({ action: "game_integrity_check" });
+    const findings = Array.isArray(result.findings) ? result.findings : [];
+    for (const finding of findings) {
+      const item = document.createElement("li");
+      item.className = "integrity-audit-list__finding";
+      const count = Number(finding.count);
+      item.textContent =
+        `${String(finding.severity).toUpperCase()} · ${finding.description} (${count.toLocaleString()} record${count === 1 ? "" : "s"})`;
+      adminIntegrityFindings.append(item);
+    }
+    if (findings.length === 0) {
+      const item = document.createElement("li");
+      item.className = "integrity-audit-list__empty";
+      item.textContent = "No integrity issues were found.";
+      adminIntegrityFindings.append(item);
+    }
+
+    const events = Array.isArray(result.recentEvents) ? result.recentEvents : [];
+    for (const event of events) {
+      const item = document.createElement("li");
+      const values = event.new_values ?? event.old_values ?? {};
+      const valueSummary = Object.entries(values)
+        .filter(([, value]) => value !== null)
+        .map(([key, value]) => `${key}: ${typeof value === "object" ? JSON.stringify(value) : String(value)}`)
+        .join(", ");
+      const happenedAt = new Date(event.occurred_at);
+      const timestamp = Number.isNaN(happenedAt.getTime())
+        ? "Unknown time"
+        : happenedAt.toLocaleString();
+      const actor = event.actor_id
+        ? ` · actor ${event.actor_id}`
+        : event.actor_role
+          ? ` · ${event.actor_role}`
+          : "";
+      const target = event.target_profile_id ? ` · member ${event.target_profile_id}` : "";
+      item.textContent =
+        `${timestamp} · ${event.table_name}.${String(event.operation).toLowerCase()}${actor}${target}${valueSummary ? ` · ${valueSummary}` : ""}`;
+      adminIntegrityEvents.append(item);
+    }
+    if (events.length === 0) {
+      const item = document.createElement("li");
+      item.className = "integrity-audit-list__empty";
+      item.textContent = "No audited changes recorded yet.";
+      adminIntegrityEvents.append(item);
+    }
+
+    const checkedAt = new Date(result.checkedAt);
+    const checkedLabel = Number.isNaN(checkedAt.getTime())
+      ? ""
+      : ` Checked at ${checkedAt.toLocaleString()}.`;
+    showStatus(
+      adminIntegrityStatus,
+      findings.length
+        ? `Found ${findings.length} type(s) of integrity issue.${checkedLabel}`
+        : `No integrity issues found.${checkedLabel}`,
+      findings.length ? "error" : "success",
+    );
+  } catch (error) {
+    showStatus(adminIntegrityStatus, error.message, "error");
+  } finally {
+    adminIntegrityCheckInFlight = false;
+    adminIntegrityRun.disabled = false;
   }
 }
 

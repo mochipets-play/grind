@@ -1252,6 +1252,19 @@ Deno.serve(async (request) => {
       return respond(403, { error: authorization.error }, origin);
     }
 
+    if (action === "game_integrity_check") {
+      const { data, error } = await adminClient.rpc("admin_run_game_integrity_check", {
+        p_admin_id: authorization.adminId,
+      });
+      if (error) {
+        const message = petActionError(error, ["Approved administrator required"]);
+        if (message) return respond(403, { error: message }, origin);
+        console.error("Game integrity check failed", error.code);
+        return respond(500, { error: "Could not run the game integrity check." }, origin);
+      }
+      return respond(200, data as Record<string, unknown>, origin);
+    }
+
     if (action === "support_admin_list") {
       const { data: conversations, error: conversationsError } = await adminClient
         .from("support_conversations")

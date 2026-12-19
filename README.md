@@ -44,6 +44,10 @@ The `registration-notify` Edge Function emails every approved administrator when
 4. In the Supabase Dashboard, open **Database → Webhooks** and create a webhook on `public.profiles` for **INSERT** events. Set its URL to `https://<your-project-ref>.supabase.co/functions/v1/registration-notify`, method to **POST**, and add the header `x-registration-webhook-secret` with the same value as `REGISTRATION_WEBHOOK_SECRET`.
 5. Test a new registration and check the approved admin email inboxes. If mail delivery fails, inspect the `registration-notify` Edge Function logs; the new account will still be created and can be reviewed in Admin → Approvals.
 
+### Game integrity audit
+
+Run `supabase/migrations/20261219030000_game_integrity_audit.sql` after the current game migrations, then redeploy `account-admin`. Admin → Integrity can run a server-side check for broken inventory, currency, active-pet, stock, and World Boss HP invariants, and review the latest 100 audited inventory, balance, pet, profile-role/status, shop-catalog, and faint/revive changes. The audit table is private and can only be read through the administrator-authorized check. The check does not alter player data. Requests handled with the service-role key may not include the identity of the human who initiated the change.
+
 Admins can send existing inventory items to approved members and administrators from the Members tab. Item grants accept quantities from 1 to 100 and are added to the recipient's existing stack.
 
 ## MochiPoints
