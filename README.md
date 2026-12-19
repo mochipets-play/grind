@@ -34,6 +34,16 @@ Dashboard-only setup:
 
 The migration intentionally does not hard-code an admin email. Keep email confirmation enabled if you need email ownership verification; disabling it lets users register without a confirmation email, but does not verify that they control the address.
 
+### Email alerts for new registrations
+
+The `registration-notify` Edge Function emails every approved administrator when a new user profile is created with pending status. It uses Resend to send email; registration and approval continue to work if sending a notification fails.
+
+1. Create a Resend account and verify the sender email/domain you want to use.
+2. Deploy `supabase/functions/registration-notify/index.ts` as the `registration-notify` Edge Function. The `supabase/config.toml` setting disables JWT verification for this function; the function instead checks a shared webhook secret.
+3. In the function's secrets/settings, set `RESEND_API_KEY`, `REGISTRATION_NOTIFICATION_FROM` (for example, `Mochipets <notifications@your-verified-domain>`), and `REGISTRATION_WEBHOOK_SECRET` to a long random value. Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions automatically. Never commit or share these secret values.
+4. In the Supabase Dashboard, open **Database → Webhooks** and create a webhook on `public.profiles` for **INSERT** events. Set its URL to `https://<your-project-ref>.supabase.co/functions/v1/registration-notify`, method to **POST**, and add the header `x-registration-webhook-secret` with the same value as `REGISTRATION_WEBHOOK_SECRET`.
+5. Test a new registration and check the approved admin email inboxes. If mail delivery fails, inspect the `registration-notify` Edge Function logs; the new account will still be created and can be reviewed in Admin → Approvals.
+
 Admins can send existing inventory items to approved members and administrators from the Members tab. Item grants accept quantities from 1 to 100 and are added to the recipient's existing stack.
 
 ## MochiPoints
