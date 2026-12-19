@@ -912,11 +912,20 @@ Deno.serve(async (request) => {
         const fightingByPetId = new Map(
           participants.map((participant) => [participant.owned_pet_id, participant.is_fighting]),
         );
-        const allParticipants = participants.map((participant) => ({
-          nickname: nicknameByProfileId.get(participant.profile_id) ?? "Mochipets member",
-          petName: participant.pet_name,
-          damage: participant.total_damage,
-        }));
+        const damageByProfileId = new Map<string, number>();
+        for (const participant of participants) {
+          damageByProfileId.set(
+            participant.profile_id,
+            (damageByProfileId.get(participant.profile_id) ?? 0) +
+              (Number(participant.total_damage) || 0),
+          );
+        }
+        const allParticipants = [...damageByProfileId.entries()]
+          .map(([profileId, damage]) => ({
+            nickname: nicknameByProfileId.get(profileId) ?? "Mochipets member",
+            damage,
+          }))
+          .sort((first, second) => second.damage - first.damage);
         const leaderboard = weeklyScores.map((score) => ({
           nickname: nicknameByProfileId.get(score.profile_id) ?? "Mochipets member",
           damage: Number(score.total_damage) || 0,
@@ -933,6 +942,7 @@ Deno.serve(async (request) => {
                   fighting: fightingByPetId.get(String(pet.ownedPetId)) ?? false,
                 }))
               : [],
+            participantsAggregatedByUser: true,
             participants: allParticipants,
             leaderboard,
           },

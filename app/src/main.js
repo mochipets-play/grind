@@ -2870,13 +2870,22 @@ function renderWorldBoss() {
     worldBossOwnedPets.append(empty);
   }
 
-  const participants = Array.isArray(state.participants) ? state.participants : [];
+  const rawParticipants = Array.isArray(state.participants) ? state.participants : [];
+  const participants = state.participantsAggregatedByUser
+    ? rawParticipants
+    : [...rawParticipants.reduce((byNickname, participant) => {
+      const nickname = participant.nickname ?? "Mochipets member";
+      const existing = byNickname.get(nickname) ?? { nickname, damage: 0 };
+      existing.damage += Number(participant.damage) || 0;
+      byNickname.set(nickname, existing);
+      return byNickname;
+    }, new Map()).values()].sort((first, second) => second.damage - first.damage);
   worldBossParticipantCount.textContent = String(participants.length);
   worldBossParticipants.replaceChildren();
   for (const participant of participants) {
     const row = document.createElement("li");
     const raider = document.createElement("span");
-    raider.textContent = `${participant.nickname}'s ${participant.petName}`;
+    raider.textContent = participant.nickname;
     const damage = document.createElement("strong");
     damage.textContent = `${Number(participant.damage).toLocaleString()} dmg`;
     row.append(raider, damage);
