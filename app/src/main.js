@@ -112,6 +112,14 @@ const accountEmail = document.querySelector("#account-email");
 const accountGreeting = document.querySelector("#account-greeting");
 const accountPoints = document.querySelector("#account-points");
 const accountReferralCoins = document.querySelector("#account-referral-coins");
+const themeToggle = document.querySelector("#theme-toggle");
+const themeStatus = document.querySelector("#theme-status");
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+const passwordChangeForm = document.querySelector("#password-change-form");
+const newPasswordInput = document.querySelector("#new-password");
+const confirmPasswordInput = document.querySelector("#confirm-password");
+const passwordChangeSubmit = document.querySelector("#password-change-submit");
+const passwordChangeStatus = document.querySelector("#password-change-status");
 const pointsHistoryList = document.querySelector("#points-history-list");
 const pointsHistoryStatus = document.querySelector("#points-history-status");
 const refreshPointsHistoryButton = document.querySelector("#refresh-points-history");
@@ -336,6 +344,17 @@ let ownedPetCache = [];
 let activeExpedition = null;
 let activeIncubation = null;
 let equippedDecor = [];
+let currentTheme = "light";
+let themePreferenceUnavailable = false;
+try {
+  currentTheme = window.localStorage.getItem("mochipets-theme") === "dark" ? "dark" : "light";
+} catch (error) {
+  console.error("Could not load appearance preference", error);
+  themePreferenceUnavailable = true;
+}
+document.documentElement.dataset.theme = currentTheme;
+themeToggle.checked = currentTheme === "dark";
+themeColorMeta.content = currentTheme === "dark" ? "#19161c" : "#fff8f1";
 let worldBossState = null;
 let petInfoOwnedPetId = null;
 let worldBossPollTimer = null;
@@ -478,6 +497,25 @@ function showStatus(element, message, kind = "") {
   element.className = `status${kind ? ` status--${kind}` : ""}`;
 }
 
+if (themePreferenceUnavailable) {
+  showStatus(themeStatus, "Could not load the saved appearance preference; using light theme.", "error");
+}
+
+themeToggle.addEventListener("change", () => {
+  currentTheme = themeToggle.checked ? "dark" : "light";
+  document.documentElement.dataset.theme = currentTheme;
+  themeColorMeta.content = currentTheme === "dark" ? "#19161c" : "#fff8f1";
+  try {
+    window.localStorage.setItem("mochipets-theme", currentTheme);
+    themePreferenceUnavailable = false;
+    showStatus(themeStatus, "Appearance saved on this browser.", "success");
+  } catch (error) {
+    console.error("Could not save appearance preference", error);
+    themePreferenceUnavailable = true;
+    showStatus(themeStatus, "Theme changed for now, but could not be saved in this browser.", "error");
+  }
+});
+
 function setMode(nextMode) {
   mode = nextMode;
   const registering = mode === "register";
@@ -612,6 +650,9 @@ function renderSignedOut() {
 }
 
 async function renderSession(session) {
+  const activeTab = signedInUserId === session?.user?.id
+    ? accountTabs.find((tab) => tab.getAttribute("aria-selected") === "true")?.dataset.accountTab
+    : null;
   const renderId = ++sessionRenderId;
   closeGuide();
   supportThreadRequestId += 1;
@@ -635,7 +676,7 @@ async function renderSession(session) {
   accountView.hidden = true;
   adminTab.hidden = true;
   adminPanel.hidden = true;
-  setAccountTab("home");
+  setAccountTab(activeTab && activeTab !== "admin" ? activeTab : "home");
   accountEmail.textContent = session.user.email ?? "Your Mochipets account";
   showStatus(accountStatus, "Checking your account…");
 
@@ -4701,6 +4742,39 @@ togglePasswordButton.addEventListener("click", () => {
   passwordInput.type = showing ? "password" : "text";
   togglePasswordButton.textContent = showing ? "Show" : "Hide";
   togglePasswordButton.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+});
+
+passwordChangeForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!supabase || !signedInUserId || passwordChangeSubmit.disabled) return;
+
+  const newPassword = newPasswordInput.value;
+  if (newPassword.length < 8) {
+    showStatus(passwordChangeStatus, "Use at least 8 characters for your new password.", "error");
+    return;
+  }
+  if (newPassword !== confirmPasswordInput.value) {
+    showStatus(passwordChangeStatus, "The new passwords do not match.", "error");
+    confirmPasswordInput.focus();
+    return;
+  }
+
+  passwordChangeSubmit.disabled = true;
+  showStatus(passwordChangeStatus, "Updating your password…");
+  try {
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw error;
+    passwordChangeForm.reset();
+    showStatus(passwordChangeStatus, "Your password was updated.", "success");
+  } catch (error) {
+    showStatus(
+      passwordChangeStatus,
+      error.message || "Could not update your password. Please try again.",
+      "error",
+    );
+  } finally {
+    passwordChangeSubmit.disabled = false;
+  }
 });
 
 authForm.addEventListener("submit", async (event) => {

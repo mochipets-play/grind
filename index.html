@@ -7,8 +7,8 @@
     <meta name="description" content="Sign in to Mochipets and start your cozy pet adventure." />
     <link rel="icon" type="image/svg+xml" href="/grind/favicon.svg" />
     <title>Mochipets — Your cozy pet world</title>
-    <script type="module" crossorigin src="/grind/assets/index-CgSCNQCx.js"></script>
-    <link rel="stylesheet" crossorigin href="/grind/assets/index-DK5VuGv2.css">
+    <script type="module" crossorigin src="/grind/assets/index-cfBS1Eku.js"></script>
+    <link rel="stylesheet" crossorigin href="/grind/assets/index-l6s-qyB1.css">
   </head>
   <body>
     <p id="world-boss-announcement" class="world-boss-announcement" role="status" aria-live="polite" hidden>World Boss Mochi Devil appears! Fellow Mochipets, let's join the raid!</p>
@@ -173,6 +173,7 @@
               <button id="inventory-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="inventory-panel" tabindex="-1" data-account-tab="inventory">Inventory</button>
               <button id="withdrawal-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="withdrawal-panel" tabindex="-1" data-account-tab="withdrawal">Withdraw</button>
               <button id="activities-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="activities-panel" tabindex="-1" data-account-tab="activities">Activities</button>
+              <button id="settings-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="settings-panel" tabindex="-1" data-account-tab="settings">Settings</button>
               <button id="admin-tab" class="account-tab" type="button" role="tab" aria-selected="false" aria-controls="admin-tab-panel" tabindex="-1" data-account-tab="admin" hidden>Admin</button>
             </nav>
             <p class="account-tabs-hint"><span aria-hidden="true">↔</span> Swipe to see more tabs</p>
@@ -393,6 +394,35 @@
                     <h3 id="home-decor-title">Mochipets Home</h3>
                     <p class="pet-section-note">Equip crafted decor from your Inventory. Each slot can hold one decoration; replacing decor returns the old one to your bag.</p>
                     <div id="home-decor-list" class="home-decor-list"></div>
+                  </section>
+                </div>
+              </section>
+            </div>
+            <div id="settings-panel" class="account-tab-panel" role="tabpanel" aria-labelledby="settings-tab" hidden>
+              <section class="pet-section settings-section" aria-labelledby="settings-title">
+                <h3 id="settings-title">Account settings</h3>
+                <p class="pet-section-note">Manage your password and appearance. Email and nickname changes aren’t available here.</p>
+                <div class="settings-grid">
+                  <section class="settings-card" aria-labelledby="appearance-settings-title">
+                    <h4 id="appearance-settings-title">Appearance</h4>
+                    <p class="pet-section-note">Choose a light or dark look for this browser.</p>
+                    <label class="settings-switch" for="theme-toggle">
+                      <span>Dark theme</span>
+                      <input id="theme-toggle" type="checkbox" role="switch" aria-label="Enable dark theme" />
+                    </label>
+                    <p id="theme-status" class="status" role="status" aria-live="polite"></p>
+                  </section>
+                  <section class="settings-card" aria-labelledby="password-settings-title">
+                    <h4 id="password-settings-title">Change password</h4>
+                    <p class="pet-section-note">Use at least 8 characters for your new password.</p>
+                    <form id="password-change-form" class="settings-form">
+                      <label for="new-password">New password</label>
+                      <input id="new-password" class="member-points-input" type="password" autocomplete="new-password" minlength="8" required />
+                      <label for="confirm-password">Confirm new password</label>
+                      <input id="confirm-password" class="member-points-input" type="password" autocomplete="new-password" minlength="8" required />
+                      <button id="password-change-submit" class="primary-button" type="submit">Update password</button>
+                      <p id="password-change-status" class="status" role="status" aria-live="polite"></p>
+                    </form>
                   </section>
                 </div>
               </section>

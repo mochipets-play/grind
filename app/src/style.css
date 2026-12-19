@@ -921,6 +921,60 @@ button:disabled {
   gap: 8px;
 }
 
+.settings-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.settings-card {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid #eee4dc;
+  border-radius: 14px;
+  background: #fffdfa;
+}
+
+.settings-card h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.settings-switch {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 18px;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 850;
+}
+
+.settings-switch input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--rose);
+}
+
+.settings-form {
+  display: grid;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.settings-form label {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+.settings-form .primary-button {
+  margin-top: 6px;
+}
+
 .inventory-heading {
   display: flex;
   align-items: center;
@@ -3476,6 +3530,175 @@ body.has-world-boss-victory .page {
   .brand-name {
     font-size: 1.2rem;
   }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  color: #f2e8ec;
+  background: #19161c;
+  --ink: #f2e8ec;
+  --muted: #bcaeb7;
+  --rose: #e9938c;
+  --rose-dark: #f0aaa3;
+  --cream: #19161c;
+  --line: #473d47;
+}
+
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(ellipse at 2% 5%, rgb(101 61 79 / 28%), transparent 32rem),
+    radial-gradient(ellipse at 94% 93%, rgb(55 82 66 / 26%), transparent 28rem),
+    var(--cream);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .auth-layout,
+:root[data-theme="dark"] :is(
+  [class*="card"],
+  .pending-card,
+  .payment-method,
+  .admin-panel,
+  .settings-card,
+  .pet-card,
+  .owned-pet-group,
+  .referral-card,
+  .inventory-layout,
+  .inventory-categories,
+  .inventory-card,
+  .inventory-details,
+  .home-decor-slot,
+  .points-history-entry,
+  .withdrawal-slip-shop,
+  .withdrawal-request-card,
+  .shop-item-card,
+  .gameplay-card,
+  .crafting-recipe,
+  .support-chat-panel,
+  .support-conversation,
+  .support-message
+) {
+  border-color: #443a46;
+  background-color: #26222b;
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .auth-layout {
+  box-shadow: 0 24px 70px rgb(0 0 0 / 34%);
+}
+
+:root[data-theme="dark"] .welcome-panel {
+  background:
+    radial-gradient(ellipse at 8% 10%, rgb(255 255 255 / 8%), transparent 45%),
+    linear-gradient(145deg, #493642 0%, #3b2d3b 48%, #33283a 100%);
+}
+
+:root[data-theme="dark"] .welcome-copy h1,
+:root[data-theme="dark"] .welcome-description,
+:root[data-theme="dark"] .welcome-caption,
+:root[data-theme="dark"] .auth-eyebrow,
+:root[data-theme="dark"] .auth-subtitle,
+:root[data-theme="dark"] .account-email,
+:root[data-theme="dark"] .signed-in-label,
+:root[data-theme="dark"] .pet-section-note,
+:root[data-theme="dark"] .settings-form label,
+:root[data-theme="dark"] .settings-switch,
+:root[data-theme="dark"] .inventory-category,
+:root[data-theme="dark"] .inventory-details-status,
+:root[data-theme="dark"] .payment-amount,
+:root[data-theme="dark"] .payment-method figcaption {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .welcome-copy h1,
+:root[data-theme="dark"] .settings-card h4,
+:root[data-theme="dark"] .account-greeting,
+:root[data-theme="dark"] .pet-section h3 {
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .auth-tabs,
+:root[data-theme="dark"] .account-tabs,
+:root[data-theme="dark"] .inventory-categories {
+  background: #211e26;
+}
+
+:root[data-theme="dark"] .auth-tab,
+:root[data-theme="dark"] .account-tab {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .auth-tab.is-active,
+:root[data-theme="dark"] .account-tab[aria-selected="true"] {
+  background: #3a303b;
+  color: #f5b9c1;
+}
+
+:root[data-theme="dark"] .input-wrap input,
+:root[data-theme="dark"] .member-points-input,
+:root[data-theme="dark"] .settings-form input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] .proof-upload-form input[type="file"] {
+  border-color: #514651;
+  background: #211d25;
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .input-wrap input:focus {
+  background: #2b2530;
+}
+
+:root[data-theme="dark"] .input-wrap input::placeholder {
+  color: #94848e;
+}
+
+:root[data-theme="dark"] .account-email,
+:root[data-theme="dark"] #auth-form label {
+  color: #dfcfd7;
+}
+
+:root[data-theme="dark"] .account-tab,
+:root[data-theme="dark"] .auth-tab,
+:root[data-theme="dark"] .account-tab:not([aria-selected="true"]),
+:root[data-theme="dark"] .auth-tab:not(.is-active) {
+  background: transparent;
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .pet-card-button,
+:root[data-theme="dark"] .inventory-action--delete,
+:root[data-theme="dark"] .inventory-action--close,
+:root[data-theme="dark"] .secondary-button {
+  border-color: #514651;
+  background-color: #302a34;
+  color: #eadde3;
+}
+
+:root[data-theme="dark"] .inventory-card.is-selected {
+  border-color: var(--rose);
+}
+
+:root[data-theme="dark"] .inventory-item-art {
+  background: #3a303a;
+}
+
+:root[data-theme="dark"] .points-balance,
+:root[data-theme="dark"] .referral-coins-balance {
+  border-color: #51463b;
+  background: #302a27;
+  color: #e5c998;
+}
+
+:root[data-theme="dark"] .status {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .status--error {
+  color: #ff9a9f;
+}
+
+:root[data-theme="dark"] .status--success {
+  color: #9cdaa8;
 }
 
 @media (prefers-reduced-motion: reduce) {

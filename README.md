@@ -87,6 +87,8 @@ After the existing migrations, run `supabase/migrations/20261217120000_world_bos
 
 In Inventory, select an item to open its action bar. Choose a quantity, then use or delete that many items.
 
+The **Settings** tab lets members update their password and choose a light or dark theme saved in the current browser. Email and nickname changes aren’t available.
+
 After applying the item-system migration listed above, redeploy the `account-admin` Edge Function from `supabase/functions/account-admin/index.ts`. Use the **Activities** tab for expeditions, incubation, crafting, and home decor; **Inventory** is reserved for viewing and using collected items. Idle pets can go on one four-hour expedition at a time, returning with one egg shell and other crafting materials; Moon Crystals are rare, and a pet's affection improves the chance of finding them. Craft three egg shells into a Common Egg. Craft an incubator and use it with an egg to hatch a random active Common pet after 48 hours (Basic), 24 hours (Cozy), or 12 hours (Advanced). The egg and incubator are consumed when incubation starts; only one egg can incubate at a time. Mochi Treats add 5 affection and Grooming Brushes add 10, up to 100. Crafted beds, toys, and lamps equip to separate home slots; replacing a decoration returns the old one to Inventory.
 
 ## GitHub Pages deployment
