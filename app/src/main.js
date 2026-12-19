@@ -98,6 +98,7 @@ const pendingMemberCount = document.querySelector("#pending-member-count");
 const approvedMemberCount = document.querySelector("#approved-member-count");
 const bannedMemberCount = document.querySelector("#banned-member-count");
 const refreshMembersButton = document.querySelector("#refresh-members");
+const adminMembersUser = document.querySelector("#admin-members-user");
 const submitButton = document.querySelector("#submit-button");
 const submitLabel = document.querySelector("#submit-label");
 const loginTab = document.querySelector("#login-tab");
@@ -344,6 +345,7 @@ let ownedPetCache = [];
 let activeExpedition = null;
 let activeIncubation = null;
 let equippedDecor = [];
+let adminApprovedMembers = [];
 let currentTheme = "light";
 let themePreferenceUnavailable = false;
 try {
@@ -4216,8 +4218,27 @@ async function loadMembers() {
     const pendingMembers = result.members.filter((member) => member.status === "pending");
     const approvedMembers = result.members.filter((member) => member.status === "approved");
     const bannedMembers = result.members.filter((member) => member.status === "banned");
+    adminApprovedMembers = approvedMembers;
+    const selectedMemberId = adminMembersUser.value;
+    adminMembersUser.replaceChildren();
+    const allMembersOption = document.createElement("option");
+    allMembersOption.value = "";
+    allMembersOption.textContent = "All members";
+    adminMembersUser.append(allMembersOption);
+    for (const member of approvedMembers) {
+      const option = document.createElement("option");
+      option.value = member.id;
+      option.textContent = member.nickname
+        ? `${member.nickname} · ${member.email}`
+        : member.email;
+      adminMembersUser.append(option);
+    }
+    adminMembersUser.value = selectedMemberId;
+    if (adminMembersUser.value !== selectedMemberId) {
+      adminMembersUser.value = "";
+    }
     renderAdminMemberList(pendingMembersList, pendingMembers, "No accounts awaiting approval.");
-    renderAdminMemberList(approvedMembersList, approvedMembers, "No approved members yet.");
+    renderFilteredAdminMembers();
     renderAdminMemberList(bannedMembersList, bannedMembers, "No banned accounts.");
     renderAdminRecipientList(result.adminRecipients ?? []);
     renderAdminWithdrawals(withdrawals.requests ?? []);
@@ -4248,6 +4269,18 @@ async function loadMembers() {
     adminRequestInFlight = false;
     refreshMembersButton.disabled = false;
   }
+}
+
+function renderFilteredAdminMembers() {
+  const selectedMemberId = adminMembersUser.value;
+  const members = selectedMemberId
+    ? adminApprovedMembers.filter((member) => member.id === selectedMemberId)
+    : adminApprovedMembers;
+  renderAdminMemberList(
+    approvedMembersList,
+    members,
+    selectedMemberId ? "No approved member matches this selection." : "No approved members yet.",
+  );
 }
 
 function renderAdminMemberList(container, members, emptyMessage) {
@@ -4566,6 +4599,7 @@ if (!VITE_SUPABASE_URL || !VITE_SUPABASE_ANON_KEY) {
 loginTab.addEventListener("click", () => setMode("login"));
 registerTab.addEventListener("click", () => setMode("register"));
 refreshMembersButton.addEventListener("click", loadMembers);
+adminMembersUser.addEventListener("change", renderFilteredAdminMembers);
 refreshPointsHistoryButton.addEventListener("click", () => void loadPointsHistory());
 refreshAdminPointsHistoryButton.addEventListener("click", () => void loadAdminPointsHistory());
 adminPointsHistoryUser.addEventListener("change", () => void loadAdminPointsHistory());
